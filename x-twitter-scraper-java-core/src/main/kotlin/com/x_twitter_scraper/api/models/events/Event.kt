@@ -28,6 +28,7 @@ import com.x_twitter_scraper.api.core.checkRequired
 import com.x_twitter_scraper.api.core.getOrThrow
 import com.x_twitter_scraper.api.core.toImmutable
 import com.x_twitter_scraper.api.errors.XTwitterScraperInvalidDataException
+import com.x_twitter_scraper.api.models.CommunityUnavailable
 import com.x_twitter_scraper.api.models.ContentDisclosure
 import com.x_twitter_scraper.api.models.EmbeddedTweet
 import com.x_twitter_scraper.api.models.EventType
@@ -39,6 +40,7 @@ import com.x_twitter_scraper.api.models.TweetMedia
 import com.x_twitter_scraper.api.models.UnknownCount
 import com.x_twitter_scraper.api.models.UnknownField
 import com.x_twitter_scraper.api.models.UserProfile
+import com.x_twitter_scraper.api.models.UserWorkExperienceEntry
 import java.time.OffsetDateTime
 import java.util.Collections
 import java.util.Objects
@@ -645,6 +647,7 @@ private constructor(
         private val communityId: JsonField<String>,
         private val communityName: JsonField<String>,
         private val communityNote: JsonField<SearchTweet.CommunityNote>,
+        private val communityUnavailable: JsonField<CommunityUnavailable>,
         private val hasCommunityNotes: JsonField<Boolean>,
         private val edit: JsonField<SearchTweet.Edit>,
         private val exclusiveContent: JsonField<SearchTweet.ExclusiveContent>,
@@ -788,6 +791,9 @@ private constructor(
             @JsonProperty("communityNote")
             @ExcludeMissing
             communityNote: JsonField<SearchTweet.CommunityNote> = JsonMissing.of(),
+            @JsonProperty("communityUnavailable")
+            @ExcludeMissing
+            communityUnavailable: JsonField<CommunityUnavailable> = JsonMissing.of(),
             @JsonProperty("hasCommunityNotes")
             @ExcludeMissing
             hasCommunityNotes: JsonField<Boolean> = JsonMissing.of(),
@@ -965,6 +971,7 @@ private constructor(
             communityId,
             communityName,
             communityNote,
+            communityUnavailable,
             hasCommunityNotes,
             edit,
             exclusiveContent,
@@ -1133,6 +1140,14 @@ private constructor(
         /** @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type. */
         fun communityNote(): Optional<SearchTweet.CommunityNote> =
             communityNote.getOptional("communityNote")
+
+        /**
+         * Why X shows no Community for the post. Omitted when X names no reason.
+         *
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+         */
+        fun communityUnavailable(): Optional<CommunityUnavailable> =
+            communityUnavailable.getOptional("communityUnavailable")
 
         /** @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type. */
         fun hasCommunityNotes(): Optional<Boolean> =
@@ -1653,6 +1668,16 @@ private constructor(
         fun _communityNote(): JsonField<SearchTweet.CommunityNote> = communityNote
 
         /**
+         * Returns the raw JSON value of [communityUnavailable].
+         *
+         * Unlike [communityUnavailable], this method doesn't throw if the JSON field has an
+         * unexpected type.
+         */
+        @JsonProperty("communityUnavailable")
+        @ExcludeMissing
+        fun _communityUnavailable(): JsonField<CommunityUnavailable> = communityUnavailable
+
+        /**
          * Returns the raw JSON value of [hasCommunityNotes].
          *
          * Unlike [hasCommunityNotes], this method doesn't throw if the JSON field has an unexpected
@@ -2155,6 +2180,7 @@ private constructor(
             private var communityId: JsonField<String> = JsonMissing.of()
             private var communityName: JsonField<String> = JsonMissing.of()
             private var communityNote: JsonField<SearchTweet.CommunityNote> = JsonMissing.of()
+            private var communityUnavailable: JsonField<CommunityUnavailable> = JsonMissing.of()
             private var hasCommunityNotes: JsonField<Boolean> = JsonMissing.of()
             private var edit: JsonField<SearchTweet.Edit> = JsonMissing.of()
             private var exclusiveContent: JsonField<SearchTweet.ExclusiveContent> = JsonMissing.of()
@@ -2248,6 +2274,7 @@ private constructor(
                 communityId = data.communityId
                 communityName = data.communityName
                 communityNote = data.communityNote
+                communityUnavailable = data.communityUnavailable
                 hasCommunityNotes = data.hasCommunityNotes
                 edit = data.edit
                 exclusiveContent = data.exclusiveContent
@@ -2585,6 +2612,16 @@ private constructor(
             fun communityNote(communityNote: JsonField<SearchTweet.CommunityNote>) = apply {
                 this.communityNote = communityNote
             }
+
+            /** Why X shows no Community for the post. Omitted when X names no reason. */
+            fun communityUnavailable(communityUnavailable: CommunityUnavailable) =
+                communityUnavailable(JsonField.of(communityUnavailable))
+
+            /** Sets [Builder.communityUnavailable] to an arbitrary JSON value. */
+            fun communityUnavailable(communityUnavailable: JsonField<CommunityUnavailable>) =
+                apply {
+                    this.communityUnavailable = communityUnavailable
+                }
 
             fun hasCommunityNotes(hasCommunityNotes: Boolean) =
                 hasCommunityNotes(JsonField.of(hasCommunityNotes))
@@ -3099,6 +3136,7 @@ private constructor(
                     communityId,
                     communityName,
                     communityNote,
+                    communityUnavailable,
                     hasCommunityNotes,
                     edit,
                     exclusiveContent,
@@ -3204,6 +3242,7 @@ private constructor(
             communityId()
             communityName()
             communityNote().ifPresent { it.validate() }
+            communityUnavailable().ifPresent { it.validate() }
             hasCommunityNotes()
             edit().ifPresent { it.validate() }
             exclusiveContent().ifPresent { it.validate() }
@@ -3304,6 +3343,7 @@ private constructor(
                 (if (communityId.asKnown().isPresent) 1 else 0) +
                 (if (communityName.asKnown().isPresent) 1 else 0) +
                 (communityNote.asKnown().getOrNull()?.validity() ?: 0) +
+                (communityUnavailable.asKnown().getOrNull()?.validity() ?: 0) +
                 (if (hasCommunityNotes.asKnown().isPresent) 1 else 0) +
                 (edit.asKnown().getOrNull()?.validity() ?: 0) +
                 (exclusiveContent.asKnown().getOrNull()?.validity() ?: 0) +
@@ -3396,6 +3436,7 @@ private constructor(
                 communityId == other.communityId &&
                 communityName == other.communityName &&
                 communityNote == other.communityNote &&
+                communityUnavailable == other.communityUnavailable &&
                 hasCommunityNotes == other.hasCommunityNotes &&
                 edit == other.edit &&
                 exclusiveContent == other.exclusiveContent &&
@@ -3487,6 +3528,7 @@ private constructor(
                 communityId,
                 communityName,
                 communityNote,
+                communityUnavailable,
                 hasCommunityNotes,
                 edit,
                 exclusiveContent,
@@ -3546,7 +3588,7 @@ private constructor(
         override fun hashCode(): Int = hashCode
 
         override fun toString() =
-            "Data{id=$id, text=$text, type=$type, createdAt=$createdAt, url=$url, lang=$lang, isReply=$isReply, isLimitedReply=$isLimitedReply, isNoteTweet=$isNoteTweet, isPinned=$isPinned, isQuoteStatus=$isQuoteStatus, isRetweet=$isRetweet, quotedTweetId=$quotedTweetId, quotedTweetPermalink=$quotedTweetPermalink, quotedTweetUnavailable=$quotedTweetUnavailable, retweetedAt=$retweetedAt, inReplyToId=$inReplyToId, inReplyToUserId=$inReplyToUserId, inReplyToUsername=$inReplyToUsername, conversationId=$conversationId, conversationControl=$conversationControl, limitedActions=$limitedActions, source=$source, displayTextRange=$displayTextRange, textHighlights=$textHighlights, contentDisclosure=$contentDisclosure, article=$article, authorUnavailable=$authorUnavailable, unavailableAuthorId=$unavailableAuthorId, card=$card, cashtagAttachments=$cashtagAttachments, communityId=$communityId, communityName=$communityName, communityNote=$communityNote, hasCommunityNotes=$hasCommunityNotes, edit=$edit, exclusiveContent=$exclusiveContent, isTranslatable=$isTranslatable, grokShareAttachment=$grokShareAttachment, grokTranslatedPost=$grokTranslatedPost, jetfuelAttachment=$jetfuelAttachment, noteTweet=$noteTweet, place=$place, coordinates=$coordinates, geo=$geo, postCta=$postCta, possiblySensitive=$possiblySensitive, previousCounts=$previousCounts, reactionContext=$reactionContext, sportsContext=$sportsContext, subscriberBadge=$subscriberBadge, tombstone=$tombstone, interstitial=$interstitial, unmentionedUserIds=$unmentionedUserIds, viewState=$viewState, entities=$entities, scopes=$scopes, softIntervention=$softIntervention, media=$media, retweetCount=$retweetCount, replyCount=$replyCount, likeCount=$likeCount, quoteCount=$quoteCount, viewCount=$viewCount, bookmarkCount=$bookmarkCount, unknownCounts=$unknownCounts, parentTweet=$parentTweet, quotedTweet=$quotedTweet, retweetedTweet=$retweetedTweet, author=$author, field=$field, change=$change, userId=$userId, username=$username, previous=$previous, current=$current, followedAt=$followedAt, followedAtExact=$followedAtExact, followKind=$followKind, reason=$reason, unavailableReason=$unavailableReason, metric=$metric, previousText=$previousText, versionId=$versionId, liveEventContext=$liveEventContext, unknownFields=$unknownFields, additionalProperties=$additionalProperties}"
+            "Data{id=$id, text=$text, type=$type, createdAt=$createdAt, url=$url, lang=$lang, isReply=$isReply, isLimitedReply=$isLimitedReply, isNoteTweet=$isNoteTweet, isPinned=$isPinned, isQuoteStatus=$isQuoteStatus, isRetweet=$isRetweet, quotedTweetId=$quotedTweetId, quotedTweetPermalink=$quotedTweetPermalink, quotedTweetUnavailable=$quotedTweetUnavailable, retweetedAt=$retweetedAt, inReplyToId=$inReplyToId, inReplyToUserId=$inReplyToUserId, inReplyToUsername=$inReplyToUsername, conversationId=$conversationId, conversationControl=$conversationControl, limitedActions=$limitedActions, source=$source, displayTextRange=$displayTextRange, textHighlights=$textHighlights, contentDisclosure=$contentDisclosure, article=$article, authorUnavailable=$authorUnavailable, unavailableAuthorId=$unavailableAuthorId, card=$card, cashtagAttachments=$cashtagAttachments, communityId=$communityId, communityName=$communityName, communityNote=$communityNote, communityUnavailable=$communityUnavailable, hasCommunityNotes=$hasCommunityNotes, edit=$edit, exclusiveContent=$exclusiveContent, isTranslatable=$isTranslatable, grokShareAttachment=$grokShareAttachment, grokTranslatedPost=$grokTranslatedPost, jetfuelAttachment=$jetfuelAttachment, noteTweet=$noteTweet, place=$place, coordinates=$coordinates, geo=$geo, postCta=$postCta, possiblySensitive=$possiblySensitive, previousCounts=$previousCounts, reactionContext=$reactionContext, sportsContext=$sportsContext, subscriberBadge=$subscriberBadge, tombstone=$tombstone, interstitial=$interstitial, unmentionedUserIds=$unmentionedUserIds, viewState=$viewState, entities=$entities, scopes=$scopes, softIntervention=$softIntervention, media=$media, retweetCount=$retweetCount, replyCount=$replyCount, likeCount=$likeCount, quoteCount=$quoteCount, viewCount=$viewCount, bookmarkCount=$bookmarkCount, unknownCounts=$unknownCounts, parentTweet=$parentTweet, quotedTweet=$quotedTweet, retweetedTweet=$retweetedTweet, author=$author, field=$field, change=$change, userId=$userId, username=$username, previous=$previous, current=$current, followedAt=$followedAt, followedAtExact=$followedAtExact, followKind=$followKind, reason=$reason, unavailableReason=$unavailableReason, metric=$metric, previousText=$previousText, versionId=$versionId, liveEventContext=$liveEventContext, unknownFields=$unknownFields, additionalProperties=$additionalProperties}"
 
         @JsonDeserialize(using = ProfileValue.Deserializer::class)
         @JsonSerialize(using = ProfileValue.Serializer::class)
@@ -3851,6 +3893,7 @@ private constructor(
             private val profileBio: JsonField<UserProfile.ProfileBio>,
             private val userName: JsonField<String>,
             private val rawVerified: JsonField<Boolean>,
+            private val workExperience: JsonField<List<UserWorkExperienceEntry>>,
             private val additionalProperties: MutableMap<String, JsonValue>,
         ) {
             @JsonCreator
@@ -4086,6 +4129,9 @@ private constructor(
                 @JsonProperty("rawVerified")
                 @ExcludeMissing
                 rawVerified: JsonField<Boolean> = JsonMissing.of(),
+                @JsonProperty("workExperience")
+                @ExcludeMissing
+                workExperience: JsonField<List<UserWorkExperienceEntry>> = JsonMissing.of(),
             ) : this(
                 id,
                 username,
@@ -4166,6 +4212,7 @@ private constructor(
                 profileBio,
                 userName,
                 rawVerified,
+                workExperience,
                 mutableMapOf(),
             )
 
@@ -4607,6 +4654,14 @@ private constructor(
              * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
              */
             fun rawVerified(): Optional<Boolean> = rawVerified.getOptional("rawVerified")
+
+            /**
+             * Public work history entries shown on the profile.
+             *
+             * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+             */
+            fun workExperience(): Optional<List<UserWorkExperienceEntry>> =
+                workExperience.getOptional("workExperience")
 
             /**
              * Returns the raw JSON value of [id].
@@ -5378,6 +5433,16 @@ private constructor(
             @ExcludeMissing
             fun _rawVerified(): JsonField<Boolean> = rawVerified
 
+            /**
+             * Returns the raw JSON value of [workExperience].
+             *
+             * Unlike [workExperience], this method doesn't throw if the JSON field has an
+             * unexpected type.
+             */
+            @JsonProperty("workExperience")
+            @ExcludeMissing
+            fun _workExperience(): JsonField<List<UserWorkExperienceEntry>> = workExperience
+
             @JsonAnySetter
             private fun putAdditionalProperty(key: String, value: JsonValue) {
                 additionalProperties.put(key, value)
@@ -5482,6 +5547,7 @@ private constructor(
                 private var profileBio: JsonField<UserProfile.ProfileBio> = JsonMissing.of()
                 private var userName: JsonField<String> = JsonMissing.of()
                 private var rawVerified: JsonField<Boolean> = JsonMissing.of()
+                private var workExperience: JsonField<MutableList<UserWorkExperienceEntry>>? = null
                 private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
                 @JvmSynthetic
@@ -5566,6 +5632,7 @@ private constructor(
                     profileBio = author.profileBio
                     userName = author.userName
                     rawVerified = author.rawVerified
+                    workExperience = author.workExperience.map { it.toMutableList() }
                     additionalProperties = author.additionalProperties.toMutableMap()
                 }
 
@@ -6205,6 +6272,24 @@ private constructor(
                     this.rawVerified = rawVerified
                 }
 
+                /** Public work history entries shown on the profile. */
+                fun workExperience(workExperience: List<UserWorkExperienceEntry>) =
+                    workExperience(JsonField.of(workExperience))
+
+                /** Sets [Builder.workExperience] to an arbitrary JSON value. */
+                fun workExperience(workExperience: JsonField<List<UserWorkExperienceEntry>>) =
+                    apply {
+                        this.workExperience = workExperience.map { it.toMutableList() }
+                    }
+
+                /** Adds a single [UserWorkExperienceEntry] to [workExperience]. */
+                fun addWorkExperience(workExperience: UserWorkExperienceEntry) = apply {
+                    this.workExperience =
+                        (this.workExperience ?: JsonField.of(mutableListOf())).also {
+                            checkKnown("workExperience", it).add(workExperience)
+                        }
+                }
+
                 fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
                     this.additionalProperties.clear()
                     putAllAdditionalProperties(additionalProperties)
@@ -6315,6 +6400,7 @@ private constructor(
                         profileBio,
                         userName,
                         rawVerified,
+                        (workExperience ?: JsonMissing.of()).map { it.toImmutable() },
                         additionalProperties.toMutableMap(),
                     )
             }
@@ -6414,6 +6500,7 @@ private constructor(
                 profileBio().ifPresent { it.validate() }
                 userName()
                 rawVerified()
+                workExperience().ifPresent { it.forEach { it.validate() } }
                 validated = true
             }
 
@@ -6506,7 +6593,8 @@ private constructor(
                     (if (communityRole.asKnown().isPresent) 1 else 0) +
                     (profileBio.asKnown().getOrNull()?.validity() ?: 0) +
                     (if (userName.asKnown().isPresent) 1 else 0) +
-                    (if (rawVerified.asKnown().isPresent) 1 else 0)
+                    (if (rawVerified.asKnown().isPresent) 1 else 0) +
+                    (workExperience.asKnown().getOrNull()?.sumOf { it.validity() } ?: 0)
 
             override fun equals(other: Any?): Boolean {
                 if (this === other) {
@@ -6592,6 +6680,7 @@ private constructor(
                     profileBio == other.profileBio &&
                     userName == other.userName &&
                     rawVerified == other.rawVerified &&
+                    workExperience == other.workExperience &&
                     additionalProperties == other.additionalProperties
             }
 
@@ -6676,6 +6765,7 @@ private constructor(
                     profileBio,
                     userName,
                     rawVerified,
+                    workExperience,
                     additionalProperties,
                 )
             }
@@ -6683,7 +6773,7 @@ private constructor(
             override fun hashCode(): Int = hashCode
 
             override fun toString() =
-                "Author{id=$id, username=$username, name=$name, description=$description, followers=$followers, following=$following, verified=$verified, isBlueVerified=$isBlueVerified, isVerified=$isVerified, profilePicture=$profilePicture, profilePictureOriginal=$profilePictureOriginal, coverPicture=$coverPicture, profileBannerUrl=$profileBannerUrl, location=$location, accountBasedIn=$accountBasedIn, accountBasedInUnavailable=$accountBasedInUnavailable, accountBasedInAccurate=$accountBasedInAccurate, connectedVia=$connectedVia, connectedViaAccurate=$connectedViaAccurate, affiliateUsername=$affiliateUsername, email=$email, contactInfo=$contactInfo, usernameChanges=$usernameChanges, birthdate=$birthdate, retweetedAt=$retweetedAt, createdAt=$createdAt, statusesCount=$statusesCount, mediaCount=$mediaCount, protected_=$protected_, url=$url, favouritesCount=$favouritesCount, hasCustomTimelines=$hasCustomTimelines, isTranslator=$isTranslator, withheldInCountries=$withheldInCountries, withheldScope=$withheldScope, possiblySensitive=$possiblySensitive, professional=$professional, grokTranslatedBio=$grokTranslatedBio, pinnedTweetIds=$pinnedTweetIds, isAutomated=$isAutomated, automatedBy=$automatedBy, unavailable=$unavailable, unavailableReason=$unavailableReason, verifiedType=$verifiedType, affiliatesHighlightedLabel=$affiliatesHighlightedLabel, businessAccountAffiliatesCount=$businessAccountAffiliatesCount, creatorSubscriptionsCount=$creatorSubscriptionsCount, hasGraduatedAccess=$hasGraduatedAccess, hasHiddenSubscriptionsOnProfile=$hasHiddenSubscriptionsOnProfile, highlightsInfo=$highlightsInfo, identityVerification=$identityVerification, isProfileTranslatable=$isProfileTranslatable, parodyCommentaryFanLabel=$parodyCommentaryFanLabel, profileDescriptionLanguage=$profileDescriptionLanguage, profileImageShape=$profileImageShape, profileInterstitialType=$profileInterstitialType, profileSortEnabled=$profileSortEnabled, profileTranslatorType=$profileTranslatorType, redirectsToUsername=$redirectsToUsername, superFollowEligible=$superFollowEligible, superFollowsUserProfileActive=$superFollowsUserProfileActive, tipJar=$tipJar, listedCount=$listedCount, fastFollowersCount=$fastFollowersCount, normalFollowersCount=$normalFollowersCount, defaultProfile=$defaultProfile, defaultProfileImage=$defaultProfileImage, hasExtendedProfile=$hasExtendedProfile, isTranslationEnabled=$isTranslationEnabled, geoEnabled=$geoEnabled, advertiserAccountType=$advertiserAccountType, advertiserAccountServiceLevels=$advertiserAccountServiceLevels, businessProfileState=$businessProfileState, subscribersCount=$subscribersCount, verificationReason=$verificationReason, communityRole=$communityRole, profileBio=$profileBio, userName=$userName, rawVerified=$rawVerified, additionalProperties=$additionalProperties}"
+                "Author{id=$id, username=$username, name=$name, description=$description, followers=$followers, following=$following, verified=$verified, isBlueVerified=$isBlueVerified, isVerified=$isVerified, profilePicture=$profilePicture, profilePictureOriginal=$profilePictureOriginal, coverPicture=$coverPicture, profileBannerUrl=$profileBannerUrl, location=$location, accountBasedIn=$accountBasedIn, accountBasedInUnavailable=$accountBasedInUnavailable, accountBasedInAccurate=$accountBasedInAccurate, connectedVia=$connectedVia, connectedViaAccurate=$connectedViaAccurate, affiliateUsername=$affiliateUsername, email=$email, contactInfo=$contactInfo, usernameChanges=$usernameChanges, birthdate=$birthdate, retweetedAt=$retweetedAt, createdAt=$createdAt, statusesCount=$statusesCount, mediaCount=$mediaCount, protected_=$protected_, url=$url, favouritesCount=$favouritesCount, hasCustomTimelines=$hasCustomTimelines, isTranslator=$isTranslator, withheldInCountries=$withheldInCountries, withheldScope=$withheldScope, possiblySensitive=$possiblySensitive, professional=$professional, grokTranslatedBio=$grokTranslatedBio, pinnedTweetIds=$pinnedTweetIds, isAutomated=$isAutomated, automatedBy=$automatedBy, unavailable=$unavailable, unavailableReason=$unavailableReason, verifiedType=$verifiedType, affiliatesHighlightedLabel=$affiliatesHighlightedLabel, businessAccountAffiliatesCount=$businessAccountAffiliatesCount, creatorSubscriptionsCount=$creatorSubscriptionsCount, hasGraduatedAccess=$hasGraduatedAccess, hasHiddenSubscriptionsOnProfile=$hasHiddenSubscriptionsOnProfile, highlightsInfo=$highlightsInfo, identityVerification=$identityVerification, isProfileTranslatable=$isProfileTranslatable, parodyCommentaryFanLabel=$parodyCommentaryFanLabel, profileDescriptionLanguage=$profileDescriptionLanguage, profileImageShape=$profileImageShape, profileInterstitialType=$profileInterstitialType, profileSortEnabled=$profileSortEnabled, profileTranslatorType=$profileTranslatorType, redirectsToUsername=$redirectsToUsername, superFollowEligible=$superFollowEligible, superFollowsUserProfileActive=$superFollowsUserProfileActive, tipJar=$tipJar, listedCount=$listedCount, fastFollowersCount=$fastFollowersCount, normalFollowersCount=$normalFollowersCount, defaultProfile=$defaultProfile, defaultProfileImage=$defaultProfileImage, hasExtendedProfile=$hasExtendedProfile, isTranslationEnabled=$isTranslationEnabled, geoEnabled=$geoEnabled, advertiserAccountType=$advertiserAccountType, advertiserAccountServiceLevels=$advertiserAccountServiceLevels, businessProfileState=$businessProfileState, subscribersCount=$subscribersCount, verificationReason=$verificationReason, communityRole=$communityRole, profileBio=$profileBio, userName=$userName, rawVerified=$rawVerified, workExperience=$workExperience, additionalProperties=$additionalProperties}"
         }
 
         /**

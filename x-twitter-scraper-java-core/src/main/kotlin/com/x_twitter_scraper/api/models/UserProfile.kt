@@ -104,6 +104,7 @@ private constructor(
     private val verifiedType: JsonField<String>,
     private val withheldInCountries: JsonField<List<String>>,
     private val withheldScope: JsonField<String>,
+    private val workExperience: JsonField<List<UserWorkExperienceEntry>>,
     private val additionalProperties: MutableMap<String, JsonValue>,
 ) {
 
@@ -316,6 +317,9 @@ private constructor(
         @JsonProperty("withheldScope")
         @ExcludeMissing
         withheldScope: JsonField<String> = JsonMissing.of(),
+        @JsonProperty("workExperience")
+        @ExcludeMissing
+        workExperience: JsonField<List<UserWorkExperienceEntry>> = JsonMissing.of(),
     ) : this(
         id,
         name,
@@ -394,6 +398,7 @@ private constructor(
         verifiedType,
         withheldInCountries,
         withheldScope,
+        workExperience,
         mutableMapOf(),
     )
 
@@ -833,6 +838,14 @@ private constructor(
      * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
      */
     fun withheldScope(): Optional<String> = withheldScope.getOptional("withheldScope")
+
+    /**
+     * Public work history entries shown on the profile.
+     *
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+     */
+    fun workExperience(): Optional<List<UserWorkExperienceEntry>> =
+        workExperience.getOptional("workExperience")
 
     /**
      * Returns the raw JSON value of [id].
@@ -1527,6 +1540,15 @@ private constructor(
     @ExcludeMissing
     fun _withheldScope(): JsonField<String> = withheldScope
 
+    /**
+     * Returns the raw JSON value of [workExperience].
+     *
+     * Unlike [workExperience], this method doesn't throw if the JSON field has an unexpected type.
+     */
+    @JsonProperty("workExperience")
+    @ExcludeMissing
+    fun _workExperience(): JsonField<List<UserWorkExperienceEntry>> = workExperience
+
     @JsonAnySetter
     private fun putAdditionalProperty(key: String, value: JsonValue) {
         additionalProperties.put(key, value)
@@ -1635,6 +1657,7 @@ private constructor(
         private var verifiedType: JsonField<String> = JsonMissing.of()
         private var withheldInCountries: JsonField<MutableList<String>>? = null
         private var withheldScope: JsonField<String> = JsonMissing.of()
+        private var workExperience: JsonField<MutableList<UserWorkExperienceEntry>>? = null
         private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
         @JvmSynthetic
@@ -1717,6 +1740,7 @@ private constructor(
             verifiedType = userProfile.verifiedType
             withheldInCountries = userProfile.withheldInCountries.map { it.toMutableList() }
             withheldScope = userProfile.withheldScope
+            workExperience = userProfile.workExperience.map { it.toMutableList() }
             additionalProperties = userProfile.additionalProperties.toMutableMap()
         }
 
@@ -2373,6 +2397,23 @@ private constructor(
             this.withheldScope = withheldScope
         }
 
+        /** Public work history entries shown on the profile. */
+        fun workExperience(workExperience: List<UserWorkExperienceEntry>) =
+            workExperience(JsonField.of(workExperience))
+
+        /** Sets [Builder.workExperience] to an arbitrary JSON value. */
+        fun workExperience(workExperience: JsonField<List<UserWorkExperienceEntry>>) = apply {
+            this.workExperience = workExperience.map { it.toMutableList() }
+        }
+
+        /** Adds a single [UserWorkExperienceEntry] to [workExperience]. */
+        fun addWorkExperience(workExperience: UserWorkExperienceEntry) = apply {
+            this.workExperience =
+                (this.workExperience ?: JsonField.of(mutableListOf())).also {
+                    checkKnown("workExperience", it).add(workExperience)
+                }
+        }
+
         fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
             this.additionalProperties.clear()
             putAllAdditionalProperties(additionalProperties)
@@ -2485,6 +2526,7 @@ private constructor(
                 verifiedType,
                 (withheldInCountries ?: JsonMissing.of()).map { it.toImmutable() },
                 withheldScope,
+                (workExperience ?: JsonMissing.of()).map { it.toImmutable() },
                 additionalProperties.toMutableMap(),
             )
     }
@@ -2581,6 +2623,7 @@ private constructor(
         verifiedType()
         withheldInCountries()
         withheldScope()
+        workExperience().ifPresent { it.forEach { it.validate() } }
         validated = true
     }
 
@@ -2670,7 +2713,8 @@ private constructor(
             (if (verified.asKnown().isPresent) 1 else 0) +
             (if (verifiedType.asKnown().isPresent) 1 else 0) +
             (withheldInCountries.asKnown().getOrNull()?.size ?: 0) +
-            (if (withheldScope.asKnown().isPresent) 1 else 0)
+            (if (withheldScope.asKnown().isPresent) 1 else 0) +
+            (workExperience.asKnown().getOrNull()?.sumOf { it.validity() } ?: 0)
 
     /**
      * X's best-effort public label inferred from aggregated account-access IP addresses. It does
@@ -6884,6 +6928,7 @@ private constructor(
             verifiedType == other.verifiedType &&
             withheldInCountries == other.withheldInCountries &&
             withheldScope == other.withheldScope &&
+            workExperience == other.workExperience &&
             additionalProperties == other.additionalProperties
     }
 
@@ -6966,6 +7011,7 @@ private constructor(
             verifiedType,
             withheldInCountries,
             withheldScope,
+            workExperience,
             additionalProperties,
         )
     }
@@ -6973,5 +7019,5 @@ private constructor(
     override fun hashCode(): Int = hashCode
 
     override fun toString() =
-        "UserProfile{id=$id, name=$name, username=$username, accountBasedIn=$accountBasedIn, accountBasedInAccurate=$accountBasedInAccurate, accountBasedInUnavailable=$accountBasedInUnavailable, advertiserAccountServiceLevels=$advertiserAccountServiceLevels, advertiserAccountType=$advertiserAccountType, affiliatesHighlightedLabel=$affiliatesHighlightedLabel, affiliateUsername=$affiliateUsername, automatedBy=$automatedBy, birthdate=$birthdate, businessAccountAffiliatesCount=$businessAccountAffiliatesCount, businessProfileState=$businessProfileState, communityRole=$communityRole, connectedVia=$connectedVia, connectedViaAccurate=$connectedViaAccurate, contactInfo=$contactInfo, coverPicture=$coverPicture, createdAt=$createdAt, creatorSubscriptionsCount=$creatorSubscriptionsCount, defaultProfile=$defaultProfile, defaultProfileImage=$defaultProfileImage, description=$description, email=$email, fastFollowersCount=$fastFollowersCount, favouritesCount=$favouritesCount, followers=$followers, following=$following, geoEnabled=$geoEnabled, grokTranslatedBio=$grokTranslatedBio, hasCustomTimelines=$hasCustomTimelines, hasExtendedProfile=$hasExtendedProfile, hasGraduatedAccess=$hasGraduatedAccess, hasHiddenSubscriptionsOnProfile=$hasHiddenSubscriptionsOnProfile, highlightsInfo=$highlightsInfo, identityVerification=$identityVerification, isAutomated=$isAutomated, isBlueVerified=$isBlueVerified, isProfileTranslatable=$isProfileTranslatable, isTranslationEnabled=$isTranslationEnabled, isTranslator=$isTranslator, isVerified=$isVerified, listedCount=$listedCount, location=$location, mediaCount=$mediaCount, normalFollowersCount=$normalFollowersCount, parodyCommentaryFanLabel=$parodyCommentaryFanLabel, pinnedTweetIds=$pinnedTweetIds, possiblySensitive=$possiblySensitive, professional=$professional, profileBio=$profileBio, profileBannerUrl=$profileBannerUrl, profileDescriptionLanguage=$profileDescriptionLanguage, profileImageShape=$profileImageShape, profileInterstitialType=$profileInterstitialType, profilePicture=$profilePicture, profilePictureOriginal=$profilePictureOriginal, profileSortEnabled=$profileSortEnabled, profileTranslatorType=$profileTranslatorType, protected_=$protected_, redirectsToUsername=$redirectsToUsername, retweetedAt=$retweetedAt, statusesCount=$statusesCount, subscribersCount=$subscribersCount, superFollowEligible=$superFollowEligible, superFollowsUserProfileActive=$superFollowsUserProfileActive, tipJar=$tipJar, unavailable=$unavailable, unavailableReason=$unavailableReason, url=$url, usernameChanges=$usernameChanges, verificationReason=$verificationReason, verified=$verified, verifiedType=$verifiedType, withheldInCountries=$withheldInCountries, withheldScope=$withheldScope, additionalProperties=$additionalProperties}"
+        "UserProfile{id=$id, name=$name, username=$username, accountBasedIn=$accountBasedIn, accountBasedInAccurate=$accountBasedInAccurate, accountBasedInUnavailable=$accountBasedInUnavailable, advertiserAccountServiceLevels=$advertiserAccountServiceLevels, advertiserAccountType=$advertiserAccountType, affiliatesHighlightedLabel=$affiliatesHighlightedLabel, affiliateUsername=$affiliateUsername, automatedBy=$automatedBy, birthdate=$birthdate, businessAccountAffiliatesCount=$businessAccountAffiliatesCount, businessProfileState=$businessProfileState, communityRole=$communityRole, connectedVia=$connectedVia, connectedViaAccurate=$connectedViaAccurate, contactInfo=$contactInfo, coverPicture=$coverPicture, createdAt=$createdAt, creatorSubscriptionsCount=$creatorSubscriptionsCount, defaultProfile=$defaultProfile, defaultProfileImage=$defaultProfileImage, description=$description, email=$email, fastFollowersCount=$fastFollowersCount, favouritesCount=$favouritesCount, followers=$followers, following=$following, geoEnabled=$geoEnabled, grokTranslatedBio=$grokTranslatedBio, hasCustomTimelines=$hasCustomTimelines, hasExtendedProfile=$hasExtendedProfile, hasGraduatedAccess=$hasGraduatedAccess, hasHiddenSubscriptionsOnProfile=$hasHiddenSubscriptionsOnProfile, highlightsInfo=$highlightsInfo, identityVerification=$identityVerification, isAutomated=$isAutomated, isBlueVerified=$isBlueVerified, isProfileTranslatable=$isProfileTranslatable, isTranslationEnabled=$isTranslationEnabled, isTranslator=$isTranslator, isVerified=$isVerified, listedCount=$listedCount, location=$location, mediaCount=$mediaCount, normalFollowersCount=$normalFollowersCount, parodyCommentaryFanLabel=$parodyCommentaryFanLabel, pinnedTweetIds=$pinnedTweetIds, possiblySensitive=$possiblySensitive, professional=$professional, profileBio=$profileBio, profileBannerUrl=$profileBannerUrl, profileDescriptionLanguage=$profileDescriptionLanguage, profileImageShape=$profileImageShape, profileInterstitialType=$profileInterstitialType, profilePicture=$profilePicture, profilePictureOriginal=$profilePictureOriginal, profileSortEnabled=$profileSortEnabled, profileTranslatorType=$profileTranslatorType, protected_=$protected_, redirectsToUsername=$redirectsToUsername, retweetedAt=$retweetedAt, statusesCount=$statusesCount, subscribersCount=$subscribersCount, superFollowEligible=$superFollowEligible, superFollowsUserProfileActive=$superFollowsUserProfileActive, tipJar=$tipJar, unavailable=$unavailable, unavailableReason=$unavailableReason, url=$url, usernameChanges=$usernameChanges, verificationReason=$verificationReason, verified=$verified, verifiedType=$verifiedType, withheldInCountries=$withheldInCountries, withheldScope=$withheldScope, workExperience=$workExperience, additionalProperties=$additionalProperties}"
 }
