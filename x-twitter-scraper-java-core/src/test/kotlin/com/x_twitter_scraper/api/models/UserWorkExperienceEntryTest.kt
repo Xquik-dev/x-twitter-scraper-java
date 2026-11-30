@@ -7,6 +7,7 @@ package com.x_twitter_scraper.api.models
 import com.fasterxml.jackson.module.kotlin.jacksonTypeRef
 import com.x_twitter_scraper.api.core.JsonValue
 import com.x_twitter_scraper.api.core.jsonMapper
+import com.x_twitter_scraper.api.models.events.Event
 import com.x_twitter_scraper.api.models.x.communities.CommunityRetrieveInfoResponse
 import com.x_twitter_scraper.api.models.x.tweets.TweetAuthor
 import org.assertj.core.api.Assertions.assertThat
@@ -221,6 +222,31 @@ internal class UserWorkExperienceEntryTest {
         assertThat(profile.validity()).isEqualTo(3 + 18 + 5)
         assertThat(author.validity()).isGreaterThanOrEqualTo(3 + 18 + 5)
         assertThat(creator.validity()).isGreaterThanOrEqualTo(3 + 18 + 5)
+    }
+
+    @Test
+    fun anEventCardUserReadsAndBuildsItsWorkHistory() {
+        val user =
+            read<Event.Data.Author>(
+                    """{"id":"1","username":"someone","workExperience":[$pastRoleJson,$currentRoleJson]}"""
+                )
+                .validate()
+        val built =
+            Event.Data.Author.builder()
+                .id("1")
+                .username("someone")
+                .addWorkExperience(pastRole)
+                .addWorkExperience(currentRole)
+                .build()
+
+        assertThat(user.workExperience()).contains(listOf(pastRole, currentRole))
+        assertThat(user).isEqualTo(built)
+        assertThat(built.toBuilder().workExperience(listOf(pastRole)).build().workExperience())
+            .contains(listOf(pastRole))
+        assertThat(user.validity()).isEqualTo(2 + 18 + 5)
+        assertThat(read<Event.Data.Author>(jsonMapper().writeValueAsString(built))).isEqualTo(built)
+        assertThat(built._workExperience().asKnown()).contains(listOf(pastRole, currentRole))
+        assertThat(built.toString()).contains("workExperience=[")
     }
 
     @Test
