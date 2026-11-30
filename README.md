@@ -188,7 +188,21 @@ CompletableFuture<TweetSearchResponse> result =
 System.out.println(result.join());
 ```
 
-## Stream events
+## Read monitor events
+
+`client.events().list()` returns a page of your stored monitor events.
+
+```java
+import com.x_twitter_scraper.api.models.events.Event;
+import com.x_twitter_scraper.api.models.events.EventListResponse;
+
+EventListResponse page = client.events().list();
+for (Event event : page.events()) {
+    System.out.println(event.type());
+}
+```
+
+## Stream events in the next release
 
 `client.events().stream()` sends your monitor events as they happen.
 This method needs the next release.
