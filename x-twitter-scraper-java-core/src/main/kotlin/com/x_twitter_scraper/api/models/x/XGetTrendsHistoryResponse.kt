@@ -29,6 +29,7 @@ private constructor(
     private val fromTime: JsonField<OffsetDateTime>,
     private val hasNextPage: JsonField<Boolean>,
     private val nextCursor: JsonField<String>,
+    private val nextStep: JsonField<String>,
     private val snapshots: JsonField<List<Snapshot>>,
     private val toTime: JsonField<OffsetDateTime>,
     private val woeid: JsonField<Long>,
@@ -48,6 +49,9 @@ private constructor(
         @JsonProperty("next_cursor")
         @ExcludeMissing
         nextCursor: JsonField<String> = JsonMissing.of(),
+        @JsonProperty("next_step")
+        @ExcludeMissing
+        nextStep: JsonField<String> = JsonMissing.of(),
         @JsonProperty("snapshots")
         @ExcludeMissing
         snapshots: JsonField<List<Snapshot>> = JsonMissing.of(),
@@ -61,6 +65,7 @@ private constructor(
         fromTime,
         hasNextPage,
         nextCursor,
+        nextStep,
         snapshots,
         toTime,
         woeid,
@@ -100,6 +105,13 @@ private constructor(
      *   unexpectedly missing or null.
      */
     fun nextCursor(): String = nextCursor.getRequired("next_cursor")
+
+    /**
+     * What to do next. Only a page with more pages has it, and a final page leaves it out.
+     *
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+     */
+    fun nextStep(): Optional<String> = nextStep.getOptional("next_step")
 
     /**
      * 1 stored list per step, oldest first. A step with no stored list is left out.
@@ -161,6 +173,13 @@ private constructor(
      * Unlike [nextCursor], this method doesn't throw if the JSON field has an unexpected type.
      */
     @JsonProperty("next_cursor") @ExcludeMissing fun _nextCursor(): JsonField<String> = nextCursor
+
+    /**
+     * Returns the raw JSON value of [nextStep].
+     *
+     * Unlike [nextStep], this method doesn't throw if the JSON field has an unexpected type.
+     */
+    @JsonProperty("next_step") @ExcludeMissing fun _nextStep(): JsonField<String> = nextStep
 
     /**
      * Returns the raw JSON value of [snapshots].
@@ -230,6 +249,7 @@ private constructor(
         private var fromTime: JsonField<OffsetDateTime>? = null
         private var hasNextPage: JsonField<Boolean>? = null
         private var nextCursor: JsonField<String>? = null
+        private var nextStep: JsonField<String> = JsonMissing.of()
         private var snapshots: JsonField<MutableList<Snapshot>>? = null
         private var toTime: JsonField<OffsetDateTime>? = null
         private var woeid: JsonField<Long>? = null
@@ -242,6 +262,7 @@ private constructor(
             fromTime = xGetTrendsHistoryResponse.fromTime
             hasNextPage = xGetTrendsHistoryResponse.hasNextPage
             nextCursor = xGetTrendsHistoryResponse.nextCursor
+            nextStep = xGetTrendsHistoryResponse.nextStep
             snapshots = xGetTrendsHistoryResponse.snapshots.map { it.toMutableList() }
             toTime = xGetTrendsHistoryResponse.toTime
             woeid = xGetTrendsHistoryResponse.woeid
@@ -275,6 +296,12 @@ private constructor(
 
         /** Sets [Builder.nextCursor] to an arbitrary JSON value. */
         fun nextCursor(nextCursor: JsonField<String>) = apply { this.nextCursor = nextCursor }
+
+        /** What to do next. Only a page with more pages has it, and a final page leaves it out. */
+        fun nextStep(nextStep: String) = nextStep(JsonField.of(nextStep))
+
+        /** Sets [Builder.nextStep] to an arbitrary JSON value. */
+        fun nextStep(nextStep: JsonField<String>) = apply { this.nextStep = nextStep }
 
         /** 1 stored list per step, oldest first. A step with no stored list is left out. */
         fun snapshots(snapshots: List<Snapshot>) = snapshots(JsonField.of(snapshots))
@@ -362,6 +389,7 @@ private constructor(
                 checkRequired("fromTime", fromTime),
                 checkRequired("hasNextPage", hasNextPage),
                 checkRequired("nextCursor", nextCursor),
+                nextStep,
                 checkRequired("snapshots", snapshots).map { it.toImmutable() },
                 checkRequired("toTime", toTime),
                 checkRequired("woeid", woeid),
@@ -389,6 +417,7 @@ private constructor(
         fromTime()
         hasNextPage()
         nextCursor()
+        nextStep()
         snapshots().forEach { it.validate() }
         toTime()
         woeid()
@@ -410,6 +439,7 @@ private constructor(
             (if (fromTime.asKnown().isPresent) 1 else 0) +
             (if (hasNextPage.asKnown().isPresent) 1 else 0) +
             (if (nextCursor.asKnown().isPresent) 1 else 0) +
+            (if (nextStep.asKnown().isPresent) 1 else 0) +
             (snapshots.asKnown().getOrNull()?.sumOf { it.validity() } ?: 0) +
             (if (toTime.asKnown().isPresent) 1 else 0) +
             (if (woeid.asKnown().isPresent) 1 else 0) +
@@ -1475,6 +1505,7 @@ private constructor(
             fromTime == other.fromTime &&
             hasNextPage == other.hasNextPage &&
             nextCursor == other.nextCursor &&
+            nextStep == other.nextStep &&
             snapshots == other.snapshots &&
             toTime == other.toTime &&
             woeid == other.woeid &&
@@ -1488,6 +1519,7 @@ private constructor(
             fromTime,
             hasNextPage,
             nextCursor,
+            nextStep,
             snapshots,
             toTime,
             woeid,
@@ -1499,5 +1531,5 @@ private constructor(
     override fun hashCode(): Int = hashCode
 
     override fun toString() =
-        "XGetTrendsHistoryResponse{count=$count, fromTime=$fromTime, hasNextPage=$hasNextPage, nextCursor=$nextCursor, snapshots=$snapshots, toTime=$toTime, woeid=$woeid, location=$location, additionalProperties=$additionalProperties}"
+        "XGetTrendsHistoryResponse{count=$count, fromTime=$fromTime, hasNextPage=$hasNextPage, nextCursor=$nextCursor, nextStep=$nextStep, snapshots=$snapshots, toTime=$toTime, woeid=$woeid, location=$location, additionalProperties=$additionalProperties}"
 }
