@@ -99,23 +99,13 @@ private constructor(
         /** X media ID of the company image. */
         fun mediaId(mediaId: String) = mediaId(JsonField.of(mediaId))
 
-        /**
-         * Sets [Builder.mediaId] to an arbitrary JSON value.
-         *
-         * You should usually call [Builder.mediaId] with a well-typed [String] value instead. This
-         * method is primarily for setting the field to an undocumented or not yet supported value.
-         */
+        /** Sets [Builder.mediaId] to an arbitrary JSON value. */
         fun mediaId(mediaId: JsonField<String>) = apply { this.mediaId = mediaId }
 
         /** Full-size company image URL. */
         fun url(url: String) = url(JsonField.of(url))
 
-        /**
-         * Sets [Builder.url] to an arbitrary JSON value.
-         *
-         * You should usually call [Builder.url] with a well-typed [String] value instead. This
-         * method is primarily for setting the field to an undocumented or not yet supported value.
-         */
+        /** Sets [Builder.url] to an arbitrary JSON value. */
         fun url(url: JsonField<String>) = apply { this.url = url }
 
         fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
@@ -137,11 +127,7 @@ private constructor(
             keys.forEach(::removeAdditionalProperty)
         }
 
-        /**
-         * Returns an immutable instance of [UserWorkExperienceCompanyImage].
-         *
-         * Further updates to this [Builder] will not mutate the returned instance.
-         */
+        /** Returns an immutable instance of [UserWorkExperienceCompanyImage]. */
         fun build(): UserWorkExperienceCompanyImage =
             UserWorkExperienceCompanyImage(mediaId, url, additionalProperties.toMutableMap())
     }
@@ -172,11 +158,6 @@ private constructor(
             false
         }
 
-    /**
-     * Returns a score indicating how many valid values are contained in this object recursively.
-     *
-     * Used for best match union deserialization.
-     */
     @JvmSynthetic
     internal fun validity(): Int =
         (if (mediaId.asKnown().isPresent) 1 else 0) + (if (url.asKnown().isPresent) 1 else 0)
