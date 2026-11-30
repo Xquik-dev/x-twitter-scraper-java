@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `UserProfile` carries `workExperience()`, the public work history X shows on a profile, as `UserWorkExperienceEntry` items. Each carries its `title()`, `companyName()`, `employmentType()`, `location()`, `description()`, start and end month and year, the `companyImage()` and the linked `companyUser()` account. A current role has no `endMonth()` or `endYear()`. A Community's `Creator`, a post's `TweetAuthor` and the users an event's card or reaction names carry it too.
+
 ## 0.11.0 (2026-11-24)
 
 [Full changelog from v0.10.3 to v0.11.0](https://github.com/Xquik-dev/x-twitter-scraper-java/compare/v0.10.3...v0.11.0)
