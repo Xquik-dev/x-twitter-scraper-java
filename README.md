@@ -11,7 +11,7 @@ Xquik is independent and not affiliated with X Corp.
 
 <!-- trust:win:start -->
 
-The Xquik REST API read 45 tweets per second on 2026-10-15. That cost $0.15 per 1,000. The fastest of 4 rival Actors read 12.5 per second. The cheapest cost $0.173 per 1,000. [Compare each run](https://xquik.com/benchmarks#benchmark-x-tweet-scraper).
+The Xquik REST API read 45 tweets per second on 2026-10-15. That cost $0.15 per 1,000. The fastest of 4 rival Actors read 12.5 per second. The cheapest cost $0.173 per 1,000. [Compare each run](https://xquik.com/benchmarks#benchmark-x-tweet-scraper). Most rival Actors charge before they filter or dedup. Xquik charges only for delivered, unique, filter-matching results.
 
 <!-- trust:win:end -->
 
@@ -20,7 +20,7 @@ The Xquik REST API read 45 tweets per second on 2026-10-15. That cost $0.15 per 
 Add the Gradle dependency.
 
 ```kotlin
-implementation("com.xquik.api:x-twitter-scraper-java:0.10.3")
+implementation("com.xquik.api:x-twitter-scraper-java:0.11.0")
 ```
 
 Or add the Maven dependency.
@@ -29,7 +29,7 @@ Or add the Maven dependency.
 <dependency>
   <groupId>com.xquik.api</groupId>
   <artifactId>x-twitter-scraper-java</artifactId>
-  <version>0.10.3</version>
+  <version>0.11.0</version>
 </dependency>
 ```
 
@@ -56,7 +56,7 @@ System.out.println(result);
 client.close();
 ```
 
-Next, read the [Java SDK guide](https://docs.xquik.com/sdks/java), [Javadocs](https://javadoc.io/doc/com.xquik.api/x-twitter-scraper-java-core/0.10.3) or [REST API reference](https://docs.xquik.com/api-reference/overview).
+Next, read the [Java SDK guide](https://docs.xquik.com/sdks/java), [Javadocs](https://javadoc.io/doc/com.xquik.api/x-twitter-scraper-java-core/0.11.0) or [REST API reference](https://docs.xquik.com/api-reference/overview).
 
 <!-- trust:start -->
 
@@ -66,11 +66,11 @@ Next, read the [Java SDK guide](https://docs.xquik.com/sdks/java), [Javadocs](ht
 [![X (Twitter) API p99 server read time](https://img.shields.io/endpoint?url=https%3A%2F%2Fxquik.com%2Fbadges%2Frest-p99.json)](https://xquik.com/benchmarks#speed)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/13735/badge)](https://www.bestpractices.dev/projects/13735)
 
-- 64,000+ downloads of Xquik's X (Twitter) API packages across 6 registries ([source](https://xquik.com/benchmarks#downloads)) <!-- trust:downloads 64173 -->
-- 5.4 s p99 REST server read time over 7 days, failures included ([source](https://xquik.com/benchmarks#speed)) <!-- trust:rest-p99 5312 -->
+- 74,000+ downloads of Xquik's X (Twitter) API packages across 6 registries ([source](https://xquik.com/benchmarks#downloads)) <!-- trust:downloads 74692 -->
+- 34.3 s p99 REST server read time over 7 days, failures included ([source](https://xquik.com/benchmarks#speed)) <!-- trust:rest-p99 34219 -->
 - This repo meets the OpenSSF Best Practices passing criteria ([source](https://www.bestpractices.dev/projects/13735)) <!-- trust:openssf-x-twitter-scraper-java 1 -->
 
-Checked on 2026-11-08. See each number with its date & source on [xquik.com/benchmarks](https://xquik.com/benchmarks) or as [JSON](https://xquik.com/trust.json).
+Checked on 2026-11-30. See each number with its date & source on [xquik.com/benchmarks](https://xquik.com/benchmarks) or as [JSON](https://xquik.com/trust.json).
 
 <!-- trust:end -->
 
@@ -145,10 +145,9 @@ Call REST without the SDK when a Maven dependency does not fit.
 | Send media or update a profile | `POST /x/media`, `PATCH /x/profile` | `client.x().media()`, `client.x().profile()` |
 | Manage connected X accounts | `GET /x/accounts`, `POST /x/accounts` | `client.x().accounts()` |
 
-### Tasks that arrive with 0.11.0
+### Tasks new in 0.11.0
 
-These REST routes work today.
-Their typed Java methods ship in 0.11.0, the next Maven Central release.
+These typed Java methods need 0.11.0 or later.
 
 | Task | REST route | Java service |
 | --- | --- | --- |
@@ -168,22 +167,31 @@ Their typed Java methods ship in 0.11.0, the next Maven Central release.
 | Read NFL & college football games, box scores, plays, audiences, rosters, player props and posts | `GET /x/sports/{league}/games`, `GET /x/sports/{league}/games/{id}/plays` | `client.x().sports()` |
 | Read the account's activity log and each activity's full record | `GET /activity`, `GET /activity/{id}` | `client.activity()` |
 | Check 1 account for a search ban, a suggestion ban and reply deboosting | `GET /x/users/{id}/shadowban` | `client.x().users().retrieveShadowban()` |
+| Grade an account's newest followers by what their public profiles look like | `GET /x/users/{id}/follower-audit` | `client.x().users().retrieveFollowerAudit()` |
 
 ## Use async calls
 
 Call `async()` to receive `CompletableFuture` results.
 
 ```java
+import com.x_twitter_scraper.api.models.x.tweets.TweetSearchParams;
+import com.x_twitter_scraper.api.models.x.tweets.TweetSearchResponse;
 import java.util.concurrent.CompletableFuture;
+
+TweetSearchParams params = TweetSearchParams.builder()
+    .q("from:NASA")
+    .limit(10L)
+    .build();
 
 CompletableFuture<TweetSearchResponse> result =
     client.async().x().tweets().search(params);
+System.out.println(result.join());
 ```
 
 ## Stream events
 
 `client.events().stream()` sends your monitor events as they happen.
-This method ships in 0.11.0.
+This method needs 0.11.0 or later.
 Close each stream when you finish.
 
 ```java
@@ -209,11 +217,15 @@ A stream lasts up to 30 minutes. Reconnect with the last event ID you got.
 ```java
 import com.x_twitter_scraper.api.models.events.EventStreamParams;
 
+String lastEventId = "42"; // The ID of the last event you got.
+
 EventStreamParams params = EventStreamParams.builder()
-    .lastEventID(lastEvent.id())
+    .lastEventID(lastEventId)
     .build();
 
-StreamResponse<Event> events = client.events().stream(params);
+try (StreamResponse<Event> events = client.events().stream(params)) {
+    events.stream().forEach(event -> System.out.println(event.type()));
+}
 ```
 
 The stream first sends each event after that ID from the last 30 days.
@@ -254,7 +266,7 @@ Binary endpoints return `HttpResponse`. Close each response after reading it.
 Every Maven Central file has a detached OpenPGP signature. Run these commands to verify the artifact.
 
 ```sh
-version=0.10.3
+version=0.11.0
 artifact="x-twitter-scraper-java-$version.jar"
 base="https://repo.maven.apache.org/maven2/com/xquik/api/x-twitter-scraper-java/$version"
 curl --fail --location --remote-name "$base/$artifact"

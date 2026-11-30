@@ -38,8 +38,12 @@ private constructor(
     private val readBackTo: JsonField<OffsetDateTime>,
     private val searchContext: JsonField<SearchContext>,
     private val searchedQuery: JsonField<String>,
+    private val hiddenTimeline: JsonField<Boolean>,
+    private val endReason: JsonField<CoverageEndReason>,
     private val windowComplete: JsonField<Boolean>,
     private val skipped: JsonField<List<Skipped>>,
+    private val topicFilter: JsonField<TopicFilterSummary>,
+    private val imageFilter: JsonField<ImageFilterSummary>,
     private val additionalProperties: MutableMap<String, JsonValue>,
 ) {
 
@@ -66,12 +70,24 @@ private constructor(
         @JsonProperty("searchedQuery")
         @ExcludeMissing
         searchedQuery: JsonField<String> = JsonMissing.of(),
+        @JsonProperty("hiddenTimeline")
+        @ExcludeMissing
+        hiddenTimeline: JsonField<Boolean> = JsonMissing.of(),
+        @JsonProperty("endReason")
+        @ExcludeMissing
+        endReason: JsonField<CoverageEndReason> = JsonMissing.of(),
         @JsonProperty("windowComplete")
         @ExcludeMissing
         windowComplete: JsonField<Boolean> = JsonMissing.of(),
         @JsonProperty("skipped")
         @ExcludeMissing
         skipped: JsonField<List<Skipped>> = JsonMissing.of(),
+        @JsonProperty("topicFilter")
+        @ExcludeMissing
+        topicFilter: JsonField<TopicFilterSummary> = JsonMissing.of(),
+        @JsonProperty("imageFilter")
+        @ExcludeMissing
+        imageFilter: JsonField<ImageFilterSummary> = JsonMissing.of(),
     ) : this(
         hasNextPage,
         nextCursor,
@@ -80,8 +96,12 @@ private constructor(
         readBackTo,
         searchContext,
         searchedQuery,
+        hiddenTimeline,
+        endReason,
         windowComplete,
         skipped,
+        topicFilter,
+        imageFilter,
         mutableMapOf(),
     )
 
@@ -128,6 +148,23 @@ private constructor(
      * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
      */
     fun searchedQuery(): Optional<String> = searchedQuery.getOptional("searchedQuery")
+
+    /**
+     * Present on an empty last page when X shows this account's timeline to nobody. The page is
+     * empty because of that, so it doesn't mean the account posted nothing. A retry returns the
+     * same page.
+     *
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+     */
+    fun hiddenTimeline(): Optional<Boolean> = hiddenTimeline.getOptional("hiddenTimeline")
+
+    /**
+     * Present on a last page that X cut short. `stalled` means X returned no new results 2 times in
+     * a row, 30 s apart. The list may hold more. Read it again later without cursor.
+     *
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+     */
+    fun endReason(): Optional<CoverageEndReason> = endReason.getOptional("endReason")
 
     /**
      * Present on a last page whose sources all read past its start time.
@@ -199,6 +236,24 @@ private constructor(
     fun _searchedQuery(): JsonField<String> = searchedQuery
 
     /**
+     * Returns the raw JSON value of [hiddenTimeline].
+     *
+     * Unlike [hiddenTimeline], this method doesn't throw if the JSON field has an unexpected type.
+     */
+    @JsonProperty("hiddenTimeline")
+    @ExcludeMissing
+    fun _hiddenTimeline(): JsonField<Boolean> = hiddenTimeline
+
+    /**
+     * Returns the raw JSON value of [endReason].
+     *
+     * Unlike [endReason], this method doesn't throw if the JSON field has an unexpected type.
+     */
+    @JsonProperty("endReason")
+    @ExcludeMissing
+    fun _endReason(): JsonField<CoverageEndReason> = endReason
+
+    /**
      * Returns the raw JSON value of [windowComplete].
      *
      * Unlike [windowComplete], this method doesn't throw if the JSON field has an unexpected type.
@@ -213,6 +268,39 @@ private constructor(
      * Unlike [skipped], this method doesn't throw if the JSON field has an unexpected type.
      */
     @JsonProperty("skipped") @ExcludeMissing fun _skipped(): JsonField<List<Skipped>> = skipped
+
+    /**
+     * What the topic filter asked & how many posts it kept. Present when the request sent topic.
+     *
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+     */
+    fun topicFilter(): Optional<TopicFilterSummary> = topicFilter.getOptional("topicFilter")
+
+    /**
+     * Returns the raw JSON value of [topicFilter].
+     *
+     * Unlike [topicFilter], this method doesn't throw if the JSON field has an unexpected type.
+     */
+    @JsonProperty("topicFilter")
+    @ExcludeMissing
+    fun _topicFilter(): JsonField<TopicFilterSummary> = topicFilter
+
+    /**
+     * What the image filter asked & how many posts it kept. Present when the request sent
+     * imageShows.
+     *
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+     */
+    fun imageFilter(): Optional<ImageFilterSummary> = imageFilter.getOptional("imageFilter")
+
+    /**
+     * Returns the raw JSON value of [imageFilter].
+     *
+     * Unlike [imageFilter], this method doesn't throw if the JSON field has an unexpected type.
+     */
+    @JsonProperty("imageFilter")
+    @ExcludeMissing
+    fun _imageFilter(): JsonField<ImageFilterSummary> = imageFilter
 
     @JsonAnySetter
     private fun putAdditionalProperty(key: String, value: JsonValue) {
@@ -251,8 +339,12 @@ private constructor(
         private var readBackTo: JsonField<OffsetDateTime> = JsonMissing.of()
         private var searchContext: JsonField<SearchContext> = JsonMissing.of()
         private var searchedQuery: JsonField<String> = JsonMissing.of()
+        private var hiddenTimeline: JsonField<Boolean> = JsonMissing.of()
+        private var endReason: JsonField<CoverageEndReason> = JsonMissing.of()
         private var windowComplete: JsonField<Boolean> = JsonMissing.of()
         private var skipped: JsonField<MutableList<Skipped>>? = null
+        private var topicFilter: JsonField<TopicFilterSummary> = JsonMissing.of()
+        private var imageFilter: JsonField<ImageFilterSummary> = JsonMissing.of()
         private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
         @JvmSynthetic
@@ -264,8 +356,12 @@ private constructor(
             readBackTo = paginatedTweets.readBackTo
             searchContext = paginatedTweets.searchContext
             searchedQuery = paginatedTweets.searchedQuery
+            hiddenTimeline = paginatedTweets.hiddenTimeline
+            endReason = paginatedTweets.endReason
             windowComplete = paginatedTweets.windowComplete
             skipped = paginatedTweets.skipped.map { it.toMutableList() }
+            topicFilter = paginatedTweets.topicFilter
+            imageFilter = paginatedTweets.imageFilter
             additionalProperties = paginatedTweets.additionalProperties.toMutableMap()
         }
 
@@ -335,8 +431,31 @@ private constructor(
             this.searchedQuery = searchedQuery
         }
 
+        /**
+         * Present on an empty last page when X shows this account's timeline to nobody. The page is
+         * empty because of that, so it doesn't mean the account posted nothing. A retry returns the
+         * same page.
+         */
+        fun hiddenTimeline(hiddenTimeline: Boolean) = hiddenTimeline(JsonField.of(hiddenTimeline))
+
+        /**
+         * Present on a last page that X cut short. `stalled` means X returned no new results 2
+         * times in a row, 30 s apart. The list may hold more. Read it again later without cursor.
+         */
+        fun endReason(endReason: CoverageEndReason) = endReason(JsonField.of(endReason))
+
         /** Present on a last page whose sources all read past its start time. */
         fun windowComplete(windowComplete: Boolean) = windowComplete(JsonField.of(windowComplete))
+
+        /** Sets [Builder.hiddenTimeline] to an arbitrary JSON value. */
+        fun hiddenTimeline(hiddenTimeline: JsonField<Boolean>) = apply {
+            this.hiddenTimeline = hiddenTimeline
+        }
+
+        /** Sets [Builder.endReason] to an arbitrary JSON value. */
+        fun endReason(endReason: JsonField<CoverageEndReason>) = apply {
+            this.endReason = endReason
+        }
 
         /** Sets [Builder.windowComplete] to an arbitrary JSON value. */
         fun windowComplete(windowComplete: JsonField<Boolean>) = apply {
@@ -360,6 +479,40 @@ private constructor(
                 (this.skipped ?: JsonField.of(mutableListOf())).also {
                     checkKnown("skipped", it).add(skipped)
                 }
+        }
+
+        /**
+         * What the topic filter asked & how many posts it kept. Present when the request sent
+         * topic.
+         */
+        fun topicFilter(topicFilter: TopicFilterSummary) = topicFilter(JsonField.of(topicFilter))
+
+        /**
+         * Sets [Builder.topicFilter] to an arbitrary JSON value.
+         *
+         * You should usually call [Builder.topicFilter] with a well-typed [TopicFilterSummary]
+         * value instead. This method is primarily for setting the field to an undocumented or not
+         * yet supported value.
+         */
+        fun topicFilter(topicFilter: JsonField<TopicFilterSummary>) = apply {
+            this.topicFilter = topicFilter
+        }
+
+        /**
+         * What the image filter asked & how many posts it kept. Present when the request sent
+         * imageShows.
+         */
+        fun imageFilter(imageFilter: ImageFilterSummary) = imageFilter(JsonField.of(imageFilter))
+
+        /**
+         * Sets [Builder.imageFilter] to an arbitrary JSON value.
+         *
+         * You should usually call [Builder.imageFilter] with a well-typed [ImageFilterSummary]
+         * value instead. This method is primarily for setting the field to an undocumented or not
+         * yet supported value.
+         */
+        fun imageFilter(imageFilter: JsonField<ImageFilterSummary>) = apply {
+            this.imageFilter = imageFilter
         }
 
         fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
@@ -404,8 +557,12 @@ private constructor(
                 readBackTo,
                 searchContext,
                 searchedQuery,
+                hiddenTimeline,
+                endReason,
                 windowComplete,
                 (skipped ?: JsonMissing.of()).map { it.toImmutable() },
+                topicFilter,
+                imageFilter,
                 additionalProperties.toMutableMap(),
             )
     }
@@ -432,8 +589,12 @@ private constructor(
         readBackTo()
         searchContext().ifPresent { it.validate() }
         searchedQuery()
+        hiddenTimeline()
+        endReason().ifPresent { it.validate() }
         windowComplete()
         skipped().ifPresent { it.forEach { it.validate() } }
+        topicFilter().ifPresent { it.validate() }
+        imageFilter().ifPresent { it.validate() }
         validated = true
     }
 
@@ -454,8 +615,12 @@ private constructor(
             (if (readBackTo.asKnown().isPresent) 1 else 0) +
             (searchContext.asKnown().getOrNull()?.validity() ?: 0) +
             (if (searchedQuery.asKnown().isPresent) 1 else 0) +
+            (if (hiddenTimeline.asKnown().isPresent) 1 else 0) +
+            (endReason.asKnown().getOrNull()?.validity() ?: 0) +
             (if (windowComplete.asKnown().isPresent) 1 else 0) +
-            (skipped.asKnown().getOrNull()?.sumOf { it.validity() } ?: 0)
+            (skipped.asKnown().getOrNull()?.sumOf { it.validity() } ?: 0) +
+            (topicFilter.asKnown().getOrNull()?.validity() ?: 0) +
+            (imageFilter.asKnown().getOrNull()?.validity() ?: 0)
 
     /**
      * What X shows beside a search's posts that is the same for every reader. Present on a search
@@ -863,8 +1028,12 @@ private constructor(
             readBackTo == other.readBackTo &&
             searchContext == other.searchContext &&
             searchedQuery == other.searchedQuery &&
+            hiddenTimeline == other.hiddenTimeline &&
+            endReason == other.endReason &&
             windowComplete == other.windowComplete &&
             skipped == other.skipped &&
+            topicFilter == other.topicFilter &&
+            imageFilter == other.imageFilter &&
             additionalProperties == other.additionalProperties
     }
 
@@ -877,8 +1046,12 @@ private constructor(
             readBackTo,
             searchContext,
             searchedQuery,
+            hiddenTimeline,
+            endReason,
             windowComplete,
             skipped,
+            topicFilter,
+            imageFilter,
             additionalProperties,
         )
     }
@@ -886,7 +1059,7 @@ private constructor(
     override fun hashCode(): Int = hashCode
 
     override fun toString() =
-        "PaginatedTweets{hasNextPage=$hasNextPage, nextCursor=$nextCursor, tweets=$tweets, filteredCount=$filteredCount, readBackTo=$readBackTo, searchContext=$searchContext, searchedQuery=$searchedQuery, windowComplete=$windowComplete, skipped=$skipped, additionalProperties=$additionalProperties}"
+        "PaginatedTweets{hasNextPage=$hasNextPage, nextCursor=$nextCursor, tweets=$tweets, filteredCount=$filteredCount, readBackTo=$readBackTo, searchContext=$searchContext, searchedQuery=$searchedQuery, hiddenTimeline=$hiddenTimeline, endReason=$endReason, windowComplete=$windowComplete, skipped=$skipped, topicFilter=$topicFilter, imageFilter=$imageFilter, additionalProperties=$additionalProperties}"
 
     class Skipped
     @JsonCreator(mode = JsonCreator.Mode.DISABLED)

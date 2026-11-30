@@ -58,6 +58,7 @@ private constructor(
     private val communityId: JsonField<String>,
     private val communityName: JsonField<String>,
     private val communityNote: JsonField<CommunityNote>,
+    private val communityUnavailable: JsonField<CommunityUnavailable>,
     private val contentDisclosure: JsonField<ContentDisclosure>,
     private val conversationControl: JsonField<ConversationControl>,
     private val conversationId: JsonField<String>,
@@ -114,6 +115,8 @@ private constructor(
     private val hiddenByAuthor: JsonField<Boolean>,
     private val liveEventContext: JsonField<LiveEventContext>,
     private val unknownFields: JsonField<List<UnknownField>>,
+    private val topicScore: JsonField<Double>,
+    private val imageScore: JsonField<Double>,
     private val additionalProperties: MutableMap<String, JsonValue>,
 ) {
 
@@ -152,6 +155,9 @@ private constructor(
         @JsonProperty("communityNote")
         @ExcludeMissing
         communityNote: JsonField<CommunityNote> = JsonMissing.of(),
+        @JsonProperty("communityUnavailable")
+        @ExcludeMissing
+        communityUnavailable: JsonField<CommunityUnavailable> = JsonMissing.of(),
         @JsonProperty("contentDisclosure")
         @ExcludeMissing
         contentDisclosure: JsonField<ContentDisclosure> = JsonMissing.of(),
@@ -290,6 +296,12 @@ private constructor(
         @JsonProperty("unknownFields")
         @ExcludeMissing
         unknownFields: JsonField<List<UnknownField>> = JsonMissing.of(),
+        @JsonProperty("topicScore")
+        @ExcludeMissing
+        topicScore: JsonField<Double> = JsonMissing.of(),
+        @JsonProperty("imageScore")
+        @ExcludeMissing
+        imageScore: JsonField<Double> = JsonMissing.of(),
     ) : this(
         id,
         bookmarkCount,
@@ -308,6 +320,7 @@ private constructor(
         communityId,
         communityName,
         communityNote,
+        communityUnavailable,
         contentDisclosure,
         conversationControl,
         conversationId,
@@ -364,6 +377,8 @@ private constructor(
         hiddenByAuthor,
         liveEventContext,
         unknownFields,
+        topicScore,
+        imageScore,
         mutableMapOf(),
     )
 
@@ -481,6 +496,14 @@ private constructor(
      * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
      */
     fun communityNote(): Optional<CommunityNote> = communityNote.getOptional("communityNote")
+
+    /**
+     * Why X shows no Community for the post. Omitted when X names no reason.
+     *
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+     */
+    fun communityUnavailable(): Optional<CommunityUnavailable> =
+        communityUnavailable.getOptional("communityUnavailable")
 
     /**
      * Content disclosure metadata shown by X when a tweet is labeled as paid partnership content or
@@ -996,6 +1019,16 @@ private constructor(
     fun _communityNote(): JsonField<CommunityNote> = communityNote
 
     /**
+     * Returns the raw JSON value of [communityUnavailable].
+     *
+     * Unlike [communityUnavailable], this method doesn't throw if the JSON field has an unexpected
+     * type.
+     */
+    @JsonProperty("communityUnavailable")
+    @ExcludeMissing
+    fun _communityUnavailable(): JsonField<CommunityUnavailable> = communityUnavailable
+
+    /**
      * Returns the raw JSON value of [contentDisclosure].
      *
      * Unlike [contentDisclosure], this method doesn't throw if the JSON field has an unexpected
@@ -1468,6 +1501,36 @@ private constructor(
     @ExcludeMissing
     fun _unknownFields(): JsonField<List<UnknownField>> = unknownFields
 
+    /**
+     * How likely the post is about the topic, from 0.5 to 1. Present on a post the topic filter
+     * kept.
+     *
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+     */
+    fun topicScore(): Optional<Double> = topicScore.getOptional("topicScore")
+
+    /**
+     * Returns the raw JSON value of [topicScore].
+     *
+     * Unlike [topicScore], this method doesn't throw if the JSON field has an unexpected type.
+     */
+    @JsonProperty("topicScore") @ExcludeMissing fun _topicScore(): JsonField<Double> = topicScore
+
+    /**
+     * How likely a photo of the post shows what you asked for, from 0.5 to 1. Present on a post the
+     * image filter kept.
+     *
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+     */
+    fun imageScore(): Optional<Double> = imageScore.getOptional("imageScore")
+
+    /**
+     * Returns the raw JSON value of [imageScore].
+     *
+     * Unlike [imageScore], this method doesn't throw if the JSON field has an unexpected type.
+     */
+    @JsonProperty("imageScore") @ExcludeMissing fun _imageScore(): JsonField<Double> = imageScore
+
     @JsonAnySetter
     private fun putAdditionalProperty(key: String, value: JsonValue) {
         additionalProperties.put(key, value)
@@ -1520,6 +1583,7 @@ private constructor(
         private var communityId: JsonField<String> = JsonMissing.of()
         private var communityName: JsonField<String> = JsonMissing.of()
         private var communityNote: JsonField<CommunityNote> = JsonMissing.of()
+        private var communityUnavailable: JsonField<CommunityUnavailable> = JsonMissing.of()
         private var contentDisclosure: JsonField<ContentDisclosure> = JsonMissing.of()
         private var conversationControl: JsonField<ConversationControl> = JsonMissing.of()
         private var conversationId: JsonField<String> = JsonMissing.of()
@@ -1576,6 +1640,8 @@ private constructor(
         private var hiddenByAuthor: JsonField<Boolean> = JsonMissing.of()
         private var liveEventContext: JsonField<LiveEventContext> = JsonMissing.of()
         private var unknownFields: JsonField<MutableList<UnknownField>>? = null
+        private var topicScore: JsonField<Double> = JsonMissing.of()
+        private var imageScore: JsonField<Double> = JsonMissing.of()
         private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
         @JvmSynthetic
@@ -1597,6 +1663,7 @@ private constructor(
             communityId = searchTweet.communityId
             communityName = searchTweet.communityName
             communityNote = searchTweet.communityNote
+            communityUnavailable = searchTweet.communityUnavailable
             contentDisclosure = searchTweet.contentDisclosure
             conversationControl = searchTweet.conversationControl
             conversationId = searchTweet.conversationId
@@ -1653,6 +1720,8 @@ private constructor(
             hiddenByAuthor = searchTweet.hiddenByAuthor
             liveEventContext = searchTweet.liveEventContext
             unknownFields = searchTweet.unknownFields.map { it.toMutableList() }
+            topicScore = searchTweet.topicScore
+            imageScore = searchTweet.imageScore
             additionalProperties = searchTweet.additionalProperties.toMutableMap()
         }
 
@@ -1793,6 +1862,15 @@ private constructor(
         /** Sets [Builder.communityNote] to an arbitrary JSON value. */
         fun communityNote(communityNote: JsonField<CommunityNote>) = apply {
             this.communityNote = communityNote
+        }
+
+        /** Why X shows no Community for the post. Omitted when X names no reason. */
+        fun communityUnavailable(communityUnavailable: CommunityUnavailable) =
+            communityUnavailable(JsonField.of(communityUnavailable))
+
+        /** Sets [Builder.communityUnavailable] to an arbitrary JSON value. */
+        fun communityUnavailable(communityUnavailable: JsonField<CommunityUnavailable>) = apply {
+            this.communityUnavailable = communityUnavailable
         }
 
         /**
@@ -2330,6 +2408,36 @@ private constructor(
                 }
         }
 
+        /**
+         * How likely the post is about the topic, from 0.5 to 1. Present on a post the topic filter
+         * kept.
+         */
+        fun topicScore(topicScore: Double) = topicScore(JsonField.of(topicScore))
+
+        /**
+         * Sets [Builder.topicScore] to an arbitrary JSON value.
+         *
+         * You should usually call [Builder.topicScore] with a well-typed [Double] value instead.
+         * This method is primarily for setting the field to an undocumented or not yet supported
+         * value.
+         */
+        fun topicScore(topicScore: JsonField<Double>) = apply { this.topicScore = topicScore }
+
+        /**
+         * How likely a photo of the post shows what you asked for, from 0.5 to 1. Present on a post
+         * the image filter kept.
+         */
+        fun imageScore(imageScore: Double) = imageScore(JsonField.of(imageScore))
+
+        /**
+         * Sets [Builder.imageScore] to an arbitrary JSON value.
+         *
+         * You should usually call [Builder.imageScore] with a well-typed [Double] value instead.
+         * This method is primarily for setting the field to an undocumented or not yet supported
+         * value.
+         */
+        fun imageScore(imageScore: JsonField<Double>) = apply { this.imageScore = imageScore }
+
         fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
             this.additionalProperties.clear()
             putAllAdditionalProperties(additionalProperties)
@@ -2387,6 +2495,7 @@ private constructor(
                 communityId,
                 communityName,
                 communityNote,
+                communityUnavailable,
                 contentDisclosure,
                 conversationControl,
                 conversationId,
@@ -2443,6 +2552,8 @@ private constructor(
                 hiddenByAuthor,
                 liveEventContext,
                 (unknownFields ?: JsonMissing.of()).map { it.toImmutable() },
+                topicScore,
+                imageScore,
                 additionalProperties.toMutableMap(),
             )
     }
@@ -2479,6 +2590,7 @@ private constructor(
         communityId()
         communityName()
         communityNote().ifPresent { it.validate() }
+        communityUnavailable().ifPresent { it.validate() }
         contentDisclosure().ifPresent { it.validate() }
         conversationControl().ifPresent { it.validate() }
         conversationId()
@@ -2535,6 +2647,8 @@ private constructor(
         hiddenByAuthor()
         liveEventContext().ifPresent { it.validate() }
         unknownFields().ifPresent { it.forEach { it.validate() } }
+        topicScore()
+        imageScore()
         validated = true
     }
 
@@ -2565,6 +2679,7 @@ private constructor(
             (if (communityId.asKnown().isPresent) 1 else 0) +
             (if (communityName.asKnown().isPresent) 1 else 0) +
             (communityNote.asKnown().getOrNull()?.validity() ?: 0) +
+            (communityUnavailable.asKnown().getOrNull()?.validity() ?: 0) +
             (contentDisclosure.asKnown().getOrNull()?.validity() ?: 0) +
             (conversationControl.asKnown().getOrNull()?.validity() ?: 0) +
             (if (conversationId.asKnown().isPresent) 1 else 0) +
@@ -2620,7 +2735,9 @@ private constructor(
             (if (viewState.asKnown().isPresent) 1 else 0) +
             (if (hiddenByAuthor.asKnown().isPresent) 1 else 0) +
             (liveEventContext.asKnown().getOrNull()?.validity() ?: 0) +
-            (unknownFields.asKnown().getOrNull()?.sumOf { it.validity() } ?: 0)
+            (unknownFields.asKnown().getOrNull()?.sumOf { it.validity() } ?: 0) +
+            (if (topicScore.asKnown().isPresent) 1 else 0) +
+            (if (imageScore.asKnown().isPresent) 1 else 0)
 
     /** Article metadata attached to a tweet. */
     class Article
@@ -20868,6 +20985,7 @@ private constructor(
             communityId == other.communityId &&
             communityName == other.communityName &&
             communityNote == other.communityNote &&
+            communityUnavailable == other.communityUnavailable &&
             contentDisclosure == other.contentDisclosure &&
             conversationControl == other.conversationControl &&
             conversationId == other.conversationId &&
@@ -20924,6 +21042,8 @@ private constructor(
             hiddenByAuthor == other.hiddenByAuthor &&
             liveEventContext == other.liveEventContext &&
             unknownFields == other.unknownFields &&
+            topicScore == other.topicScore &&
+            imageScore == other.imageScore &&
             additionalProperties == other.additionalProperties
     }
 
@@ -20946,6 +21066,7 @@ private constructor(
             communityId,
             communityName,
             communityNote,
+            communityUnavailable,
             contentDisclosure,
             conversationControl,
             conversationId,
@@ -21002,6 +21123,8 @@ private constructor(
             hiddenByAuthor,
             liveEventContext,
             unknownFields,
+            topicScore,
+            imageScore,
             additionalProperties,
         )
     }
@@ -21009,5 +21132,5 @@ private constructor(
     override fun hashCode(): Int = hashCode
 
     override fun toString() =
-        "SearchTweet{id=$id, bookmarkCount=$bookmarkCount, unknownCounts=$unknownCounts, likeCount=$likeCount, quoteCount=$quoteCount, replyCount=$replyCount, retweetCount=$retweetCount, text=$text, viewCount=$viewCount, article=$article, author=$author, authorUnavailable=$authorUnavailable, card=$card, cashtagAttachments=$cashtagAttachments, communityId=$communityId, communityName=$communityName, communityNote=$communityNote, contentDisclosure=$contentDisclosure, conversationControl=$conversationControl, conversationId=$conversationId, coordinates=$coordinates, createdAt=$createdAt, displayTextRange=$displayTextRange, edit=$edit, entities=$entities, exclusiveContent=$exclusiveContent, geo=$geo, grokShareAttachment=$grokShareAttachment, grokTranslatedPost=$grokTranslatedPost, hasCommunityNotes=$hasCommunityNotes, inReplyToId=$inReplyToId, inReplyToUserId=$inReplyToUserId, inReplyToUsername=$inReplyToUsername, interstitial=$interstitial, isLimitedReply=$isLimitedReply, isNoteTweet=$isNoteTweet, isPinned=$isPinned, isQuoteStatus=$isQuoteStatus, isReply=$isReply, isRetweet=$isRetweet, isTranslatable=$isTranslatable, jetfuelAttachment=$jetfuelAttachment, lang=$lang, limitedActions=$limitedActions, media=$media, noteTweet=$noteTweet, parentTweet=$parentTweet, place=$place, possiblySensitive=$possiblySensitive, postCta=$postCta, previousCounts=$previousCounts, quotedTweet=$quotedTweet, quotedTweetId=$quotedTweetId, quotedTweetPermalink=$quotedTweetPermalink, quotedTweetUnavailable=$quotedTweetUnavailable, reactionContext=$reactionContext, retweetedTweet=$retweetedTweet, retweetedAt=$retweetedAt, scopes=$scopes, softIntervention=$softIntervention, source=$source, sportsContext=$sportsContext, subscriberBadge=$subscriberBadge, textHighlights=$textHighlights, tombstone=$tombstone, type=$type, unavailableAuthorId=$unavailableAuthorId, unmentionedUserIds=$unmentionedUserIds, url=$url, viewState=$viewState, hiddenByAuthor=$hiddenByAuthor, liveEventContext=$liveEventContext, unknownFields=$unknownFields, additionalProperties=$additionalProperties}"
+        "SearchTweet{id=$id, bookmarkCount=$bookmarkCount, unknownCounts=$unknownCounts, likeCount=$likeCount, quoteCount=$quoteCount, replyCount=$replyCount, retweetCount=$retweetCount, text=$text, viewCount=$viewCount, article=$article, author=$author, authorUnavailable=$authorUnavailable, card=$card, cashtagAttachments=$cashtagAttachments, communityId=$communityId, communityName=$communityName, communityNote=$communityNote, communityUnavailable=$communityUnavailable, contentDisclosure=$contentDisclosure, conversationControl=$conversationControl, conversationId=$conversationId, coordinates=$coordinates, createdAt=$createdAt, displayTextRange=$displayTextRange, edit=$edit, entities=$entities, exclusiveContent=$exclusiveContent, geo=$geo, grokShareAttachment=$grokShareAttachment, grokTranslatedPost=$grokTranslatedPost, hasCommunityNotes=$hasCommunityNotes, inReplyToId=$inReplyToId, inReplyToUserId=$inReplyToUserId, inReplyToUsername=$inReplyToUsername, interstitial=$interstitial, isLimitedReply=$isLimitedReply, isNoteTweet=$isNoteTweet, isPinned=$isPinned, isQuoteStatus=$isQuoteStatus, isReply=$isReply, isRetweet=$isRetweet, isTranslatable=$isTranslatable, jetfuelAttachment=$jetfuelAttachment, lang=$lang, limitedActions=$limitedActions, media=$media, noteTweet=$noteTweet, parentTweet=$parentTweet, place=$place, possiblySensitive=$possiblySensitive, postCta=$postCta, previousCounts=$previousCounts, quotedTweet=$quotedTweet, quotedTweetId=$quotedTweetId, quotedTweetPermalink=$quotedTweetPermalink, quotedTweetUnavailable=$quotedTweetUnavailable, reactionContext=$reactionContext, retweetedTweet=$retweetedTweet, retweetedAt=$retweetedAt, scopes=$scopes, softIntervention=$softIntervention, source=$source, sportsContext=$sportsContext, subscriberBadge=$subscriberBadge, textHighlights=$textHighlights, tombstone=$tombstone, type=$type, unavailableAuthorId=$unavailableAuthorId, unmentionedUserIds=$unmentionedUserIds, url=$url, viewState=$viewState, hiddenByAuthor=$hiddenByAuthor, liveEventContext=$liveEventContext, unknownFields=$unknownFields, topicScore=$topicScore, imageScore=$imageScore, additionalProperties=$additionalProperties}"
 }

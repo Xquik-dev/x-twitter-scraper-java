@@ -182,6 +182,11 @@ internal class UserServiceSpecExampleTest {
                           "unavailable_ids": [
                             "1234567890"
                           ],
+                          "not_found_ids": [
+                            "1234567890"
+                          ],
+                          "suspended_ids": [],
+                          "protected_ids": [],
                           "unprocessed_ids": []
                         }
                         """
@@ -213,6 +218,9 @@ internal class UserServiceSpecExampleTest {
         assertThat(response.tweets()[0].id()).isEqualTo("1234567890")
         assertThat(response.tweets()[0].text()).isEqualTo("Just launched our new feature!")
         assertThat(response.unavailableIds()).containsExactly("1234567890")
+        assertThat(response.notFoundIds()).containsExactly("1234567890")
+        assertThat(response.suspendedIds()).isEmpty()
+        assertThat(response.protectedIds()).isEmpty()
         assertThat(response.unprocessedIds()).isEmpty()
     }
 
@@ -348,6 +356,7 @@ internal class UserServiceSpecExampleTest {
                             "postsPrivate": false,
                             "sample": {
                               "posts": 10,
+                              "read": 19,
                               "oldestAt": "2026-09-23T13:15:28.000Z",
                               "newestAt": "2026-09-28T22:12:05.000Z"
                             },
@@ -411,6 +420,7 @@ internal class UserServiceSpecExampleTest {
         assertThat(response.insights().sample().oldestAt())
             .contains(OffsetDateTime.parse("2026-09-23T13:15:28.000Z"))
         assertThat(response.insights().sample().posts()).isEqualTo(10.0)
+        assertThat(response.insights().sample().read()).isEqualTo(19.0)
         assertThat(response.insights().topPostId()).contains("2102761519985332442")
         assertThat(response.insights().userId()).isEqualTo("11348282")
         assertThat(response.insights().userName()).isEqualTo("NASA")
@@ -919,6 +929,10 @@ internal class UserServiceSpecExampleTest {
                           "unavailable_ids": [
                             "1234567890"
                           ],
+                          "not_found_ids": [
+                            "1234567890"
+                          ],
+                          "suspended_ids": [],
                           "failed_ids": [
                             "string"
                           ],
@@ -994,6 +1008,8 @@ internal class UserServiceSpecExampleTest {
         assertThat(response.requestedCount()).isEqualTo(2L)
         assertThat(response.returnedCount()).isEqualTo(1L)
         assertThat(response.unavailableIds()).containsExactly("1234567890")
+        assertThat(response.notFoundIds()).containsExactly("1234567890")
+        assertThat(response.suspendedIds()).isEmpty()
         assertThat(response.unprocessedIds()).containsExactly("string")
         assertThat(response.users()).hasSize(1)
         assertThat(response.users()[0].id()).isEqualTo("9876543210")
