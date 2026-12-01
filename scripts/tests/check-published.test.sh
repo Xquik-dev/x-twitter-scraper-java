@@ -41,6 +41,12 @@ $1
 import example.Client;
 Client.run();
 \`\`\`
+
+## Verify Maven signatures
+
+\`\`\`sh
+version=1.0.0
+\`\`\`
 EOF
 }
 
@@ -103,6 +109,29 @@ test_a_readme_without_the_note_stops_before_any_build() {
 
     assert_equal 1 "$run_status" "the exit code"
     assert_contains "$run_stderr" "README.md has no kotlin block 2 under its heading that starts with Install." "stderr"
+    assert_equal "" "$(log_of gradlew)" "the Gradle calls"
+}
+
+test_a_readme_that_names_another_version_stops_before_any_build() {
+    prepare_published
+    sed -i.bak 's/^version=1.0.0$/version=0.9.9/' "$sandbox_repo/README.md"
+
+    run_in_repo scripts/check-published
+
+    assert_equal 1 "$run_status" "the exit code"
+    assert_equal "README.md names version 0.9.9 in its signature commands, but its install line names 1.0.0. Make them equal, then rerun." "$run_stderr" "stderr"
+    assert_equal "" "$(log_of gradlew)" "the Gradle calls"
+}
+
+test_a_jackson_note_for_another_version_stops_before_any_build() {
+    prepare_published "Version 0.9.9 depends on Jackson 2.22.1.
+
+$note"
+
+    run_in_repo scripts/check-published
+
+    assert_equal 1 "$run_status" "the exit code"
+    assert_equal "README.md names version 0.9.9 in its Jackson note, but its install line names 1.0.0. Make them equal, then rerun." "$run_stderr" "stderr"
     assert_equal "" "$(log_of gradlew)" "the Gradle calls"
 }
 
