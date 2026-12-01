@@ -10,6 +10,7 @@ import com.x_twitter_scraper.api.models.x.tweets.TweetSearchResponse;
 import java.io.File;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.HexFormat;
 
 public class Main {
     static final String TWEETS =
@@ -57,7 +58,8 @@ public class Main {
         TweetSearchResponse result =
                 client.x().tweets().search(TweetSearchParams.builder().q("from:elonmusk").build());
         result.validate();
-        System.out.println("TWEET " + result.asPaginatedTweets().tweets().get(0).text());
+        String text = result.asPaginatedTweets().tweets().get(0).text();
+        System.out.println("TWEET " + HexFormat.of().formatHex(text.getBytes(StandardCharsets.UTF_8)));
 
         MonitorCreateResponse monitor = client.monitors().create(
                 MonitorCreateParams.builder().username("nasa").addEventType(EventType.TWEET_NEW).build());
