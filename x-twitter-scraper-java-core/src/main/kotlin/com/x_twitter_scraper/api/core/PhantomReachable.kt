@@ -7,7 +7,9 @@
 package com.x_twitter_scraper.api.core
 
 import com.x_twitter_scraper.api.errors.XTwitterScraperException
+import java.lang.ref.Reference
 import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Method
 
 @JvmSynthetic
 internal fun closeWhenPhantomReachable(observed: Any, closeable: AutoCloseable) {
@@ -43,6 +45,18 @@ private val closeWhenPhantomReachable: ((Any, () -> Unit) -> Unit)? by lazy {
                 throw XTwitterScraperException("Unexpected reflective invocation failure", e)
             }
         }
+    } catch (e: ReflectiveOperationException) {
+        null
+    }
+}
+
+internal fun reachabilityFence(observed: Any) {
+    reachabilityFence?.invoke(null, observed)
+}
+
+private val reachabilityFence: Method? by lazy {
+    try {
+        Reference::class.java.getMethod("reachabilityFence", Any::class.java)
     } catch (e: ReflectiveOperationException) {
         null
     }
