@@ -21,14 +21,15 @@ coverage
 fuzz
 audit
 check-reproducible
+check-published
 codeql"
-readonly passed_line="Passed API coverage, API fields, lint, shellcheck, script tests, REUSE, build, 12 tests, coverage, fuzzing, audit, reproducible artifacts and CodeQL."
+readonly passed_line="Passed API coverage, API fields, lint, shellcheck, script tests, REUSE, build, 12 tests, coverage, fuzzing, audit, reproducible artifacts, published artifact and CodeQL."
 
 prepare_checks() {
     local name
     copy_file bin/check-local
     copy_file scripts/lib/temp-paths.bash
-    for name in api-coverage api-fields lint test-scripts build coverage fuzz audit check-reproducible codeql; do
+    for name in api-coverage api-fields lint test-scripts build coverage fuzz audit check-reproducible check-published codeql; do
         stub "scripts/$name" <<EOF
 #!/usr/bin/env bash
 echo "$name" >>"\$FAKE_LOGS/order"
@@ -157,7 +158,7 @@ EOF
 
     assert_equal 0 "$run_status" "the exit code"
     assert_equal "" "$(temp_entries)" "the entries left in TMPDIR"
-    assert_equal "--external-sources gradlew bin/check-local scripts/api-coverage scripts/api-fields scripts/audit scripts/build scripts/check-reproducible scripts/codeql scripts/coverage scripts/fuzz scripts/lint scripts/test scripts/test-scripts scripts/tests/sample.test.sh" \
+    assert_equal "--external-sources gradlew bin/check-local scripts/api-coverage scripts/api-fields scripts/audit scripts/build scripts/check-published scripts/check-reproducible scripts/codeql scripts/coverage scripts/fuzz scripts/lint scripts/test scripts/test-scripts scripts/tests/sample.test.sh" \
         "$(log_of shellcheck)" "the shellcheck call"
 }
 
@@ -171,7 +172,7 @@ test_a_clean_pushed_head_gets_a_pending_status_then_a_success_status() {
     assert_equal "" "$run_stderr" "stderr"
     assert_equal 0 "$run_status" "the exit code"
     assert_equal "repos/Xquik-dev/x-twitter-scraper-java/statuses/$head pending Local checks are running.
-repos/Xquik-dev/x-twitter-scraper-java/statuses/$head success Passed all 13 local checks." \
+repos/Xquik-dev/x-twitter-scraper-java/statuses/$head success Passed all 14 local checks." \
         "$(log_of gh)" "the posted statuses"
 }
 

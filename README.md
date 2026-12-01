@@ -20,7 +20,7 @@ The Xquik REST API read 45 tweets per second on 2026-10-15. That cost $0.15 per 
 Add the Gradle dependency.
 
 ```kotlin
-implementation("com.xquik.api:x-twitter-scraper-java:0.11.0")
+implementation("com.xquik.api:x-twitter-scraper-java:0.10.3")
 ```
 
 Or add the Maven dependency.
@@ -29,8 +29,33 @@ Or add the Maven dependency.
 <dependency>
   <groupId>com.xquik.api</groupId>
   <artifactId>x-twitter-scraper-java</artifactId>
-  <version>0.11.0</version>
+  <version>0.10.3</version>
 </dependency>
+```
+
+### Use the fixed Jackson
+
+Version 0.10.3 depends on Jackson 2.22.1, which has [7 known advisories](https://osv.dev/list?ecosystem=Maven&q=com.fasterxml.jackson.core), 5 of them high.
+Jackson 2.22.3 fixes all 7. Import its BOM to use it. Your code stays the same.
+
+```kotlin
+implementation(platform("com.fasterxml.jackson:jackson-bom:2.22.3"))
+```
+
+With Maven, import the same BOM in `dependencyManagement`.
+
+```xml
+<dependencyManagement>
+  <dependencies>
+    <dependency>
+      <groupId>com.fasterxml.jackson</groupId>
+      <artifactId>jackson-bom</artifactId>
+      <version>2.22.3</version>
+      <type>pom</type>
+      <scope>import</scope>
+    </dependency>
+  </dependencies>
+</dependencyManagement>
 ```
 
 ## Scrape tweets with the Twitter Java client
@@ -56,7 +81,7 @@ System.out.println(result);
 client.close();
 ```
 
-Next, read the [Java SDK guide](https://docs.xquik.com/sdks/java), [Javadocs](https://javadoc.io/doc/com.xquik.api/x-twitter-scraper-java-core/0.11.0) or [REST API reference](https://docs.xquik.com/api-reference/overview).
+Next, read the [Java SDK guide](https://docs.xquik.com/sdks/java), [Javadocs](https://javadoc.io/doc/com.xquik.api/x-twitter-scraper-java-core/0.10.3) or [REST API reference](https://docs.xquik.com/api-reference/overview).
 
 <!-- trust:start -->
 
@@ -145,9 +170,9 @@ Call REST without the SDK when a Maven dependency does not fit.
 | Send media or update a profile | `POST /x/media`, `PATCH /x/profile` | `client.x().media()`, `client.x().profile()` |
 | Manage connected X accounts | `GET /x/accounts`, `POST /x/accounts` | `client.x().accounts()` |
 
-### Tasks new in 0.11.0
+### Tasks new in the next release
 
-These typed Java methods need 0.11.0 or later.
+These typed Java methods need the next release.
 
 | Task | REST route | Java service |
 | --- | --- | --- |
@@ -188,10 +213,24 @@ CompletableFuture<TweetSearchResponse> result =
 System.out.println(result.join());
 ```
 
-## Stream events
+## Read monitor events
+
+`client.events().list()` returns a page of your stored monitor events.
+
+```java
+import com.x_twitter_scraper.api.models.events.Event;
+import com.x_twitter_scraper.api.models.events.EventListResponse;
+
+EventListResponse page = client.events().list();
+for (Event event : page.events()) {
+    System.out.println(event.type());
+}
+```
+
+## Stream events in the next release
 
 `client.events().stream()` sends your monitor events as they happen.
-This method needs 0.11.0 or later.
+This method needs the next release.
 Close each stream when you finish.
 
 ```java
@@ -266,7 +305,7 @@ Binary endpoints return `HttpResponse`. Close each response after reading it.
 Every Maven Central file has a detached OpenPGP signature. Run these commands to verify the artifact.
 
 ```sh
-version=0.11.0
+version=0.10.3
 artifact="x-twitter-scraper-java-$version.jar"
 base="https://repo.maven.apache.org/maven2/com/xquik/api/x-twitter-scraper-java/$version"
 curl --fail --location --remote-name "$base/$artifact"
