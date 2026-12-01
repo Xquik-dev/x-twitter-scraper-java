@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `UserProfile` carries `workExperience()`, the public work history X shows on a profile, as `UserWorkExperienceEntry` items. Each carries its `title()`, `companyName()`, `employmentType()`, `location()`, `description()`, start and end month and year, the `companyImage()` and the linked `companyUser()` account. A current role has no `endMonth()` or `endYear()`. A Community's `Creator`, a post's `TweetAuthor` and the users an event's card or reaction names carry it too.
+- A streamed response's `stream()` keeps the response open while a reader iterates it, so a garbage collection mid-read no longer closes the stream and ends it before its last event. A response that nothing reads still closes after a garbage collection.
 - Every page read's response carries `nextStep()`, which says how to get the next page. A last page leaves it out, so it returns an empty `Optional`. That covers `PaginatedTweets`, `PaginatedUsers`, `CommunityPage`, the 6 analysis responses and the other page responses, such as the list, community note, DM, job, Space and ID pages.
 - `Error` carries `nextStep()`, which says what to do next, and `Error.InnerError.LegacyErrorCode` and `Error.InnerError.StructuredError.Code` know `INVALID_LANGUAGE`, `INVALID_LEAGUE`, `INVALID_GAME_ID`, `UNSUPPORTED_LEAGUE` and `GAME_NOT_FOUND`.
 

@@ -105,6 +105,7 @@ EOF
     stub gradlew <<'EOF'
 #!/bin/sh
 echo "$*" >>"$FAKE_LOGS/gradlew"
+env | grep -oE '^(token_username|token_password|signing_passphrase|signing_key|status_token|GH_TOKEN|GITHUB_TOKEN)=' >>"$FAKE_LOGS/leaks" || true
 case "$1" in
     publishAllPublicationsToLocalFileSystemRepository)
         mkdir -p build/local-maven-repo
@@ -154,6 +155,7 @@ EOF
     fake security <<EOF
 #!/bin/sh
 echo "\$*" >>"\$FAKE_LOGS/security"
+env | grep -oE '^(token_username|token_password|signing_passphrase|signing_key|status_token|GH_TOKEN|GITHUB_TOKEN|ORG_GRADLE_PROJECT_[A-Za-z]+)=' >>"\$FAKE_LOGS/leaks" || true
 case "\$*" in
     "find-generic-password -s example-token") echo '    "acct"<blob>="$token_username"' ;;
     "find-generic-password -s example-token -w") echo "$token_password" ;;
@@ -165,6 +167,7 @@ EOF
     fake gpg <<EOF
 #!/bin/sh
 echo "\$*" >>"\$FAKE_LOGS/gpg"
+env | grep -oE '^(token_username|token_password|signing_passphrase|signing_key|status_token|GH_TOKEN|GITHUB_TOKEN|ORG_GRADLE_PROJECT_[A-Za-z]+)=' >>"\$FAKE_LOGS/leaks" || true
 case "\$*" in
     *--export-secret-keys*)
         cat >>"\$FAKE_LOGS/gpg-stdin"
@@ -175,6 +178,20 @@ esac
 EOF
     fake gh <<'EOF'
 #!/bin/sh
+[ "${EXPECTED_GH_TOKEN-}" = "${GH_TOKEN-}" ] || echo "gh token" >>"$FAKE_LOGS/leaks"
+[ -z "${GITHUB_TOKEN-}" ] || echo "gh saw GITHUB_TOKEN" >>"$FAKE_LOGS/leaks"
+if [ "$1" = "api" ]; then
+    echo "$2" >>"$FAKE_LOGS/gh-api"
+    [ -z "${FAKE_API_FAILS:-}" ] || exit 1
+    passed='[{"context":"xquik-local-checks","state":"success","creator":{"login":"burak-bayir"}}]'
+    previous=""
+    for argument in "$@"; do
+        [ "$previous" != "--jq" ] || filter="$argument"
+        previous="$argument"
+    done
+    printf '%s' "${FAKE_STATUSES:-$passed}" | jq -r "$filter"
+    exit
+fi
 [ "$1" = "release" ] || exit 0
 line=""
 previous=""
@@ -191,7 +208,7 @@ EOF
     write_maven_fixture
     run_env=("FAKE_MAVEN_FIXTURE=$sandbox/maven-fixture")
     if [[ "${1:-}" == temp-step ]]; then
-        stub bin/check-local < <(temp_step xquik-java-release)
+        stub scripts/audit < <(temp_step xquik-java-release)
     fi
     commit_repo
     add_origin
@@ -260,7 +277,7 @@ test_a_dry_run_needs_no_keychain_variable_prints_the_listing_and_releases_nothin
 $listing
 Dry run finished. Nothing was published, tagged or released." "stdout"
     assert_contains "$run_stdout" "Maven Central does not have com.xquik.api 9.9.9 yet. A release uploads it." "stdout"
-    assert_equal "ran" "$(log_of check-local)" "the check runs"
+    assert_equal "" "$(log_of check-local)" "the check runs"
     assert_equal "ran" "$(log_of audit)" "the audit runs"
     assert_equal "$local_build" "$(log_of gradlew)" "the Gradle calls"
     assert_equal "" "$(log_of security)" "the Keychain calls"
@@ -278,7 +295,7 @@ test_a_release_uploads_with_secrets_in_the_environment_then_verifies_tags_and_re
     assert_equal 0 "$run_status" "the exit code"
     assert_contains "$run_stdout" "$listing" "stdout"
     assert_ends_with "$run_stdout" "Released com.xquik.api 9.9.9 to Maven Central and GitHub." "stdout"
-    assert_equal "ran" "$(log_of check-local)" "the check runs"
+    assert_equal "" "$(log_of check-local)" "the check runs"
     assert_equal "ran" "$(log_of audit)" "the audit runs"
     assert_equal "$local_build
 $upload" "$(log_of gradlew)" "the Gradle calls"
@@ -290,11 +307,28 @@ signingInMemoryKeyPassword=$signing_passphrase" "$(log_of gradlew-secrets)" "the
     assert_no_secret_leaked
     assert_equal "https://repo.maven.apache.org/maven2/com/xquik/api/x-twitter-scraper-java/9.9.9/x-twitter-scraper-java-9.9.9.pom" \
         "$(log_of curl)" "the Maven Central lookup"
+    assert_equal "repos/Xquik-dev/x-twitter-scraper-java/commits/$(sandbox_git rev-parse HEAD)/statuses" \
+        "$(log_of gh-api)" "the status lookup"
     assert_equal "v9.9.9" "$(log_of verify-release-signature)" "the signature checks"
     assert_equal "$release_tags" "$(origin_tags)" "the tags on origin"
     assert_equal "$release" "$(log_of gh)" "the GitHub release calls"
     assert_equal "
 * Add the first note." "$(log_of notes)" "the release notes"
+}
+
+test_an_inherited_allexport_exports_no_secret() {
+    prepare_release
+    run_env+=(
+        "MAVEN_KEYCHAIN_SERVICE=example-token"
+        "MAVEN_SIGNING_KEYCHAIN_SERVICE=example-signing"
+        "SHELLOPTS=allexport"
+    )
+
+    run_in_repo bin/release-local
+
+    assert_equal 0 "$run_status" "the exit code"
+    assert_contains "$(log_of gradlew)" "$upload" "the Gradle calls"
+    assert_equal "" "$(log_of leaks)" "the secrets that a command saw"
 }
 
 test_a_release_skips_the_upload_when_maven_central_already_has_the_version() {
@@ -362,6 +396,219 @@ test_a_central_error_stops_the_release_before_the_checks() {
     assert_equal "Maven Central answered HTTP 503. Retry later." "$run_stderr" "stderr"
     assert_equal "" "$(log_of check-local)" "the check runs"
     assert_nothing_released
+}
+
+commit_status() {
+    printf '{"context":"%s","state":"%s","creator":{"login":"%s"}}' "$1" "$2" "$3"
+}
+
+release_stops_on_statuses() {
+    local statuses="$1" message="$2"
+    prepare_release
+    run_env+=(
+        "MAVEN_KEYCHAIN_SERVICE=example-token"
+        "MAVEN_SIGNING_KEYCHAIN_SERVICE=example-signing"
+        "FAKE_STATUSES=[$statuses]"
+    )
+
+    run_in_repo bin/release-local
+
+    assert_equal 1 "$run_status" "the exit code"
+    assert_equal "${message//COMMIT/$(sandbox_git rev-parse HEAD)}" "$run_stderr" "stderr"
+    assert_equal "" "$(log_of check-local)" "the check runs"
+    assert_equal "" "$(log_of audit)" "the audit runs"
+    assert_equal "" "$(log_of gradlew)" "the Gradle calls"
+    assert_nothing_released
+}
+
+readonly no_status="COMMIT has no xquik-local-checks status from burak-bayir. Release after its checks pass."
+
+test_a_commit_without_a_status_stops_the_release() {
+    release_stops_on_statuses "" "$no_status"
+}
+
+test_a_pass_from_another_account_stops_the_release() {
+    release_stops_on_statuses "$(commit_status xquik-local-checks success someone-else)" "$no_status"
+}
+
+test_a_pass_of_another_context_stops_the_release() {
+    release_stops_on_statuses "$(commit_status another-check success burak-bayir)" "$no_status"
+}
+
+test_a_failure_newer_than_a_pass_stops_the_release() {
+    release_stops_on_statuses \
+        "$(commit_status xquik-local-checks failure burak-bayir),$(commit_status xquik-local-checks success burak-bayir)" \
+        "The newest xquik-local-checks status of COMMIT is failure. Release after its checks pass."
+}
+
+test_checks_that_still_run_stop_the_release() {
+    release_stops_on_statuses \
+        "$(commit_status xquik-local-checks pending burak-bayir),$(commit_status xquik-local-checks success burak-bayir)" \
+        "The newest xquik-local-checks status of COMMIT is pending. Release after its checks pass."
+}
+
+test_a_failure_from_another_account_does_not_hide_the_pass() {
+    prepare_release
+    run_env+=(
+        "FAKE_STATUSES=[$(commit_status xquik-local-checks failure someone-else),$(commit_status xquik-local-checks success burak-bayir)]"
+    )
+
+    run_in_repo bin/release-local --dry-run
+
+    assert_equal "" "$run_stderr" "stderr"
+    assert_equal 0 "$run_status" "the exit code"
+}
+
+test_a_dry_run_also_needs_the_recorded_pass() {
+    prepare_release
+    run_env+=("FAKE_STATUSES=[]")
+
+    run_in_repo bin/release-local --dry-run
+
+    assert_equal 1 "$run_status" "the exit code"
+    assert_equal "${no_status//COMMIT/$(sandbox_git rev-parse HEAD)}" "$run_stderr" "stderr"
+    assert_equal "" "$(log_of gradlew)" "the Gradle calls"
+}
+
+test_a_github_error_stops_the_release() {
+    prepare_release
+    run_env+=("FAKE_API_FAILS=1")
+
+    run_in_repo bin/release-local --dry-run
+
+    assert_equal 1 "$run_status" "the exit code"
+    assert_equal "GitHub did not return the statuses of $(sandbox_git rev-parse HEAD). Run gh auth status, then rerun." \
+        "$run_stderr" "stderr"
+    assert_equal "" "$(log_of gradlew)" "the Gradle calls"
+}
+
+# Each route is a caller setting that could read, print or export a secret.
+use_route() {
+    case "$1" in
+        plain) ;;
+        allexport) run_env+=("SHELLOPTS=allexport") ;;
+        xtrace) run_env+=("SHELLOPTS=xtrace") ;;
+        set-function) run_env+=("SHELLOPTS=allexport" "BASH_FUNC_set%%=() { :; }") ;;
+        traced-set-function) run_env+=("SHELLOPTS=xtrace" "BASH_FUNC_set%%=() { :; }") ;;
+        unset-function) run_env+=("BASH_FUNC_unset%%=() { :; }") ;;
+        exec-function) run_env+=("BASH_FUNC_exec%%=() { :; }") ;;
+        security-function)
+            run_env+=("BASH_FUNC_security%%=() { echo 'security function' >>\"\$FAKE_LOGS/leaks\"; command security \"\$@\"; }")
+            ;;
+        startup-file)
+            echo "set -a" >"$sandbox/startup"
+            run_env+=("BASH_ENV=$sandbox/startup")
+            ;;
+    esac
+}
+
+start_release_as_a_caller() {
+    local launch="$1"
+    local -a launch_words
+    # The sandbox starts bash through sh, and some sh drop the environment names that carry functions.
+    ln -sf -- "$(type -P bash)" "$sandbox_bin/bash"
+    read -ra launch_words <<<"$launch"
+    run_in_repo ${launch_words[@]+"${launch_words[@]}"} bin/release-local
+}
+
+# Starts a release by its path and with bash, and a traced bash too, under route $1.
+route_shows_no_secret() {
+    local route="$1" launch secret
+    for launch in "" "bash" "bash -x" "bash -px"; do
+        remove_sandbox
+        create_sandbox
+        prepare_release
+        run_env+=("MAVEN_KEYCHAIN_SERVICE=example-token" "MAVEN_SIGNING_KEYCHAIN_SERVICE=example-signing")
+        use_route "$route"
+
+        start_release_as_a_caller "$launch"
+
+        assert_equal 0 "$run_status" "the exit code through ${launch:-its path}"
+        assert_equal "" "$(log_of leaks)" "the secrets a command saw through ${launch:-its path}"
+        assert_equal "$release" "$(log_of gh)" "the GitHub release calls through ${launch:-its path}"
+        for secret in "$token_username" "$token_password" "$signing_passphrase" "$signing_key"; do
+            assert_not_contains "$run_stdout$run_stderr" "$secret" "the output through ${launch:-its path}"
+        done
+    done
+}
+
+test_a_plain_start_shows_no_secret() {
+    route_shows_no_secret plain
+}
+
+test_an_inherited_allexport_shows_no_secret() {
+    route_shows_no_secret allexport
+}
+
+test_an_inherited_xtrace_shows_no_secret() {
+    route_shows_no_secret xtrace
+}
+
+test_an_allexport_with_an_exported_set_function_shows_no_secret() {
+    route_shows_no_secret set-function
+}
+
+test_an_xtrace_with_an_exported_set_function_shows_no_secret() {
+    route_shows_no_secret traced-set-function
+}
+
+test_an_exported_unset_function_shows_no_secret() {
+    route_shows_no_secret unset-function
+}
+
+test_an_exported_exec_function_shows_no_secret() {
+    route_shows_no_secret exec-function
+}
+
+test_an_exported_security_function_shows_no_secret() {
+    route_shows_no_secret security-function
+}
+
+test_a_startup_file_shows_no_secret() {
+    route_shows_no_secret startup-file
+}
+
+test_an_inherited_github_token_reaches_only_gh() {
+    prepare_release
+    run_env+=(
+        "MAVEN_KEYCHAIN_SERVICE=example-token"
+        "MAVEN_SIGNING_KEYCHAIN_SERVICE=example-signing"
+        "GH_TOKEN=not-a-real-github-token"
+        "EXPECTED_GH_TOKEN=not-a-real-github-token"
+        "GITHUB_TOKEN=not-a-real-github-token"
+        "status_token=exported-fixture"
+    )
+
+    start_release_as_a_caller ""
+
+    assert_equal 0 "$run_status" "the exit code"
+    assert_equal "" "$(log_of leaks)" "the tokens another command saw"
+    assert_not_contains "$run_stdout$run_stderr" "not-a-real-github-token" "the output"
+}
+
+test_inherited_maven_secret_names_reach_no_other_command() {
+    local secret
+    prepare_release
+    run_env+=(
+        "MAVEN_KEYCHAIN_SERVICE=example-token"
+        "MAVEN_SIGNING_KEYCHAIN_SERVICE=example-signing"
+        "token_username=exported-fixture"
+        "token_password=exported-fixture"
+        "signing_passphrase=exported-fixture"
+        "signing_key=exported-fixture"
+        "ORG_GRADLE_PROJECT_mavenCentralUsername=exported-fixture"
+        "ORG_GRADLE_PROJECT_mavenCentralPassword=exported-fixture"
+        "ORG_GRADLE_PROJECT_signingInMemoryKey=exported-fixture"
+        "ORG_GRADLE_PROJECT_signingInMemoryKeyPassword=exported-fixture"
+    )
+
+    start_release_as_a_caller ""
+
+    assert_equal 0 "$run_status" "the exit code"
+    assert_equal "" "$(log_of leaks)" "the secrets another command saw"
+    for secret in "$token_username" "$token_password" "$signing_passphrase" "$signing_key"; do
+        assert_not_contains "$run_stdout$run_stderr" "$secret" "the output"
+    done
 }
 
 test_a_tag_that_origin_already_has_stops_the_run() {
