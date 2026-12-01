@@ -90,6 +90,9 @@ REUSE 6.2.0 runs through `uvx` on every run.
 CodeQL and REUSE are required, and any finding fails the run.
 A file that CodeQL reads only in part, or skips, fails it too.
 CodeQL traces a Gradle build of a copy of the source files, so your working tree and its checksum metadata stay unchanged.
+`scripts/check-published` builds `published/`, a customer project, with Gradle and with Maven.
+The project takes its dependencies and its sample from the README, runs against a local stub, and needs the network to download the published SDK.
+CodeQL compiles it too.
 The run fails when a check changed or added files in a clean working tree.
 The check and release scripts remove temporary paths on every exit, including failures and signals.
 Temporary reports are removed when each script exits.
