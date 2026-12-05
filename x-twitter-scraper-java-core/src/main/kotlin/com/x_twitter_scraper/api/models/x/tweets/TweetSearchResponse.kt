@@ -285,6 +285,7 @@ private constructor(
     private constructor(
         private val hasNextPage: JsonField<Boolean>,
         private val nextCursor: JsonField<String>,
+        private val nextStep: JsonField<String>,
         private val tweets: JsonField<List<SearchTweet>>,
         private val diagnostic: JsonField<Diagnostic>,
         private val filteredCount: JsonField<Long>,
@@ -305,6 +306,9 @@ private constructor(
             @JsonProperty("next_cursor")
             @ExcludeMissing
             nextCursor: JsonField<String> = JsonMissing.of(),
+            @JsonProperty("next_step")
+            @ExcludeMissing
+            nextStep: JsonField<String> = JsonMissing.of(),
             @JsonProperty("tweets")
             @ExcludeMissing
             tweets: JsonField<List<SearchTweet>> = JsonMissing.of(),
@@ -335,6 +339,7 @@ private constructor(
         ) : this(
             hasNextPage,
             nextCursor,
+            nextStep,
             tweets,
             diagnostic,
             filteredCount,
@@ -351,6 +356,7 @@ private constructor(
             PaginatedTweets.builder()
                 .hasNextPage(hasNextPage)
                 .nextCursor(nextCursor)
+                .nextStep(nextStep)
                 .tweets(tweets)
                 .filteredCount(filteredCount)
                 .readBackTo(readBackTo)
@@ -372,6 +378,13 @@ private constructor(
          *   is unexpectedly missing or null.
          */
         fun nextCursor(): String = nextCursor.getRequired("next_cursor")
+
+        /**
+         * What to do next. Only a page with more pages has it, and a final page leaves it out.
+         *
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+         */
+        fun nextStep(): Optional<String> = nextStep.getOptional("next_step")
 
         /**
          * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or
@@ -455,6 +468,13 @@ private constructor(
         @JsonProperty("next_cursor")
         @ExcludeMissing
         fun _nextCursor(): JsonField<String> = nextCursor
+
+        /**
+         * Returns the raw JSON value of [nextStep].
+         *
+         * Unlike [nextStep], this method doesn't throw if the JSON field has an unexpected type.
+         */
+        @JsonProperty("next_step") @ExcludeMissing fun _nextStep(): JsonField<String> = nextStep
 
         /**
          * Returns the raw JSON value of [tweets].
@@ -574,6 +594,7 @@ private constructor(
 
             private var hasNextPage: JsonField<Boolean>? = null
             private var nextCursor: JsonField<String>? = null
+            private var nextStep: JsonField<String> = JsonMissing.of()
             private var tweets: JsonField<MutableList<SearchTweet>>? = null
             private var diagnostic: JsonField<Diagnostic>? = null
             private var filteredCount: JsonField<Long> = JsonMissing.of()
@@ -589,6 +610,7 @@ private constructor(
             internal fun from(tweetSearchCoverageResponse: TweetSearchCoverageResponse) = apply {
                 hasNextPage = tweetSearchCoverageResponse.hasNextPage
                 nextCursor = tweetSearchCoverageResponse.nextCursor
+                nextStep = tweetSearchCoverageResponse.nextStep
                 tweets = tweetSearchCoverageResponse.tweets.map { it.toMutableList() }
                 diagnostic = tweetSearchCoverageResponse.diagnostic
                 filteredCount = tweetSearchCoverageResponse.filteredCount
@@ -613,6 +635,14 @@ private constructor(
 
             /** Sets [Builder.nextCursor] to an arbitrary JSON value. */
             fun nextCursor(nextCursor: JsonField<String>) = apply { this.nextCursor = nextCursor }
+
+            /**
+             * What to do next. Only a page with more pages has it, and a final page leaves it out.
+             */
+            fun nextStep(nextStep: String) = nextStep(JsonField.of(nextStep))
+
+            /** Sets [Builder.nextStep] to an arbitrary JSON value. */
+            fun nextStep(nextStep: JsonField<String>) = apply { this.nextStep = nextStep }
 
             fun tweets(tweets: List<SearchTweet>) = tweets(JsonField.of(tweets))
 
@@ -751,6 +781,7 @@ private constructor(
                 TweetSearchCoverageResponse(
                     checkRequired("hasNextPage", hasNextPage),
                     checkRequired("nextCursor", nextCursor),
+                    nextStep,
                     checkRequired("tweets", tweets).map { it.toImmutable() },
                     checkRequired("diagnostic", diagnostic),
                     filteredCount,
@@ -782,6 +813,7 @@ private constructor(
 
             hasNextPage()
             nextCursor()
+            nextStep()
             tweets().forEach { it.validate() }
             diagnostic().validate()
             filteredCount()
@@ -806,6 +838,7 @@ private constructor(
         internal fun validity(): Int =
             (if (hasNextPage.asKnown().isPresent) 1 else 0) +
                 (if (nextCursor.asKnown().isPresent) 1 else 0) +
+                (if (nextStep.asKnown().isPresent) 1 else 0) +
                 (tweets.asKnown().getOrNull()?.sumOf { it.validity() } ?: 0) +
                 (diagnostic.asKnown().getOrNull()?.validity() ?: 0) +
                 (if (filteredCount.asKnown().isPresent) 1 else 0) +
@@ -2654,6 +2687,7 @@ private constructor(
             return other is TweetSearchCoverageResponse &&
                 hasNextPage == other.hasNextPage &&
                 nextCursor == other.nextCursor &&
+                nextStep == other.nextStep &&
                 tweets == other.tweets &&
                 diagnostic == other.diagnostic &&
                 filteredCount == other.filteredCount &&
@@ -2670,6 +2704,7 @@ private constructor(
             Objects.hash(
                 hasNextPage,
                 nextCursor,
+                nextStep,
                 tweets,
                 diagnostic,
                 filteredCount,
@@ -2686,6 +2721,6 @@ private constructor(
         override fun hashCode(): Int = hashCode
 
         override fun toString() =
-            "TweetSearchCoverageResponse{hasNextPage=$hasNextPage, nextCursor=$nextCursor, tweets=$tweets, diagnostic=$diagnostic, filteredCount=$filteredCount, readBackTo=$readBackTo, searchContext=$searchContext, searchedQuery=$searchedQuery, hiddenTimeline=$hiddenTimeline, endReason=$endReason, windowComplete=$windowComplete, additionalProperties=$additionalProperties}"
+            "TweetSearchCoverageResponse{hasNextPage=$hasNextPage, nextCursor=$nextCursor, nextStep=$nextStep, tweets=$tweets, diagnostic=$diagnostic, filteredCount=$filteredCount, readBackTo=$readBackTo, searchContext=$searchContext, searchedQuery=$searchedQuery, hiddenTimeline=$hiddenTimeline, endReason=$endReason, windowComplete=$windowComplete, additionalProperties=$additionalProperties}"
     }
 }

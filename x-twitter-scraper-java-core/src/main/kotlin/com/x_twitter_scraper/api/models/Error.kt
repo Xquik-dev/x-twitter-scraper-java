@@ -45,6 +45,7 @@ private constructor(
     private val reason: JsonField<String>,
     private val retryAfter: JsonField<Long>,
     private val retryAfterMs: JsonField<Long>,
+    private val nextStep: JsonField<String>,
     private val requiredScope: JsonField<RequiredScope>,
     private val allowedFields: JsonField<List<String>>,
     private val fieldErrors: JsonField<List<FieldError>>,
@@ -60,6 +61,7 @@ private constructor(
         @JsonProperty("retryAfterMs")
         @ExcludeMissing
         retryAfterMs: JsonField<Long> = JsonMissing.of(),
+        @JsonProperty("next_step") @ExcludeMissing nextStep: JsonField<String> = JsonMissing.of(),
         @JsonProperty("requiredScope")
         @ExcludeMissing
         requiredScope: JsonField<RequiredScope> = JsonMissing.of(),
@@ -75,6 +77,7 @@ private constructor(
         reason,
         retryAfter,
         retryAfterMs,
+        nextStep,
         requiredScope,
         allowedFields,
         fieldErrors,
@@ -116,6 +119,16 @@ private constructor(
     fun retryAfterMs(): Optional<Long> = retryAfterMs.getOptional("retryAfterMs")
 
     /**
+     * What to do next. Every JSON error answer has one, except 499 when the caller already hung up.
+     * A temporary error says to wait, then send the same request again. Retry-After names the wait
+     * when sent. Any other error names the change it needs and says the same request fails the same
+     * way.
+     *
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+     */
+    fun nextStep(): Optional<String> = nextStep.getOptional("next_step")
+
+    /**
      * Returns the raw JSON value of [error].
      *
      * Unlike [error], this method doesn't throw if the JSON field has an unexpected type.
@@ -151,6 +164,13 @@ private constructor(
     @JsonProperty("retryAfterMs")
     @ExcludeMissing
     fun _retryAfterMs(): JsonField<Long> = retryAfterMs
+
+    /**
+     * Returns the raw JSON value of [nextStep].
+     *
+     * Unlike [nextStep], this method doesn't throw if the JSON field has an unexpected type.
+     */
+    @JsonProperty("next_step") @ExcludeMissing fun _nextStep(): JsonField<String> = nextStep
 
     /**
      * With insufficient_scope, the scope the API key needs for this route.
@@ -233,6 +253,7 @@ private constructor(
         private var reason: JsonField<String> = JsonMissing.of()
         private var retryAfter: JsonField<Long> = JsonMissing.of()
         private var retryAfterMs: JsonField<Long> = JsonMissing.of()
+        private var nextStep: JsonField<String> = JsonMissing.of()
         private var requiredScope: JsonField<RequiredScope> = JsonMissing.of()
         private var allowedFields: JsonField<MutableList<String>>? = null
         private var fieldErrors: JsonField<MutableList<FieldError>>? = null
@@ -245,6 +266,7 @@ private constructor(
             reason = error.reason
             retryAfter = error.retryAfter
             retryAfterMs = error.retryAfterMs
+            nextStep = error.nextStep
             requiredScope = error.requiredScope
             allowedFields = error.allowedFields.map { it.toMutableList() }
             fieldErrors = error.fieldErrors.map { it.toMutableList() }
@@ -287,6 +309,17 @@ private constructor(
 
         /** Sets [Builder.retryAfterMs] to an arbitrary JSON value. */
         fun retryAfterMs(retryAfterMs: JsonField<Long>) = apply { this.retryAfterMs = retryAfterMs }
+
+        /**
+         * What to do next. Every JSON error answer has one, except 499 when the caller already hung
+         * up. A temporary error says to wait, then send the same request again. Retry-After names
+         * the wait when sent. Any other error names the change it needs and says the same request
+         * fails the same way.
+         */
+        fun nextStep(nextStep: String) = nextStep(JsonField.of(nextStep))
+
+        /** Sets [Builder.nextStep] to an arbitrary JSON value. */
+        fun nextStep(nextStep: JsonField<String>) = apply { this.nextStep = nextStep }
 
         /** With insufficient_scope, the scope the API key needs for this route. */
         fun requiredScope(requiredScope: RequiredScope) = requiredScope(JsonField.of(requiredScope))
@@ -398,6 +431,7 @@ private constructor(
                 reason,
                 retryAfter,
                 retryAfterMs,
+                nextStep,
                 requiredScope,
                 (allowedFields ?: JsonMissing.of()).map { it.toImmutable() },
                 (fieldErrors ?: JsonMissing.of()).map { it.toImmutable() },
@@ -425,6 +459,7 @@ private constructor(
         reason()
         retryAfter()
         retryAfterMs()
+        nextStep()
         requiredScope().ifPresent { it.validate() }
         allowedFields()
         fieldErrors().ifPresent { it.forEach { it.validate() } }
@@ -446,6 +481,7 @@ private constructor(
             (if (reason.asKnown().isPresent) 1 else 0) +
             (if (retryAfter.asKnown().isPresent) 1 else 0) +
             (if (retryAfterMs.asKnown().isPresent) 1 else 0) +
+            (if (nextStep.asKnown().isPresent) 1 else 0) +
             (requiredScope.asKnown().getOrNull()?.validity() ?: 0) +
             (allowedFields.asKnown().getOrNull()?.size ?: 0) +
             (fieldErrors.asKnown().getOrNull()?.sumOf { it.validity() } ?: 0)
@@ -701,6 +737,16 @@ private constructor(
                 @JvmField val INVALID_USERNAME = of("invalid_username")
 
                 @JvmField val INVALID_JSON = of("invalid_json")
+
+                @JvmField val INVALID_LANGUAGE = of("invalid_language")
+
+                @JvmField val INVALID_LEAGUE = of("invalid_league")
+
+                @JvmField val INVALID_GAME_ID = of("invalid_game_id")
+
+                @JvmField val UNSUPPORTED_LEAGUE = of("unsupported_league")
+
+                @JvmField val GAME_NOT_FOUND = of("game_not_found")
 
                 @JvmField val INSUFFICIENT_CREDITS = of("insufficient_credits")
 
@@ -1020,6 +1066,11 @@ private constructor(
                 INVALID_USER_IDS,
                 INVALID_USERNAME,
                 INVALID_JSON,
+                INVALID_LANGUAGE,
+                INVALID_LEAGUE,
+                INVALID_GAME_ID,
+                UNSUPPORTED_LEAGUE,
+                GAME_NOT_FOUND,
                 INSUFFICIENT_CREDITS,
                 INSUFFICIENT_SCOPE,
                 JOB_NOT_FOUND,
@@ -1203,6 +1254,11 @@ private constructor(
                 INVALID_USER_IDS,
                 INVALID_USERNAME,
                 INVALID_JSON,
+                INVALID_LANGUAGE,
+                INVALID_LEAGUE,
+                INVALID_GAME_ID,
+                UNSUPPORTED_LEAGUE,
+                GAME_NOT_FOUND,
                 INSUFFICIENT_CREDITS,
                 INSUFFICIENT_SCOPE,
                 JOB_NOT_FOUND,
@@ -1388,6 +1444,11 @@ private constructor(
                     INVALID_USER_IDS -> Value.INVALID_USER_IDS
                     INVALID_USERNAME -> Value.INVALID_USERNAME
                     INVALID_JSON -> Value.INVALID_JSON
+                    INVALID_LANGUAGE -> Value.INVALID_LANGUAGE
+                    INVALID_LEAGUE -> Value.INVALID_LEAGUE
+                    INVALID_GAME_ID -> Value.INVALID_GAME_ID
+                    UNSUPPORTED_LEAGUE -> Value.UNSUPPORTED_LEAGUE
+                    GAME_NOT_FOUND -> Value.GAME_NOT_FOUND
                     INSUFFICIENT_CREDITS -> Value.INSUFFICIENT_CREDITS
                     INSUFFICIENT_SCOPE -> Value.INSUFFICIENT_SCOPE
                     JOB_NOT_FOUND -> Value.JOB_NOT_FOUND
@@ -1571,6 +1632,11 @@ private constructor(
                     INVALID_USER_IDS -> Known.INVALID_USER_IDS
                     INVALID_USERNAME -> Known.INVALID_USERNAME
                     INVALID_JSON -> Known.INVALID_JSON
+                    INVALID_LANGUAGE -> Known.INVALID_LANGUAGE
+                    INVALID_LEAGUE -> Known.INVALID_LEAGUE
+                    INVALID_GAME_ID -> Known.INVALID_GAME_ID
+                    UNSUPPORTED_LEAGUE -> Known.UNSUPPORTED_LEAGUE
+                    GAME_NOT_FOUND -> Known.GAME_NOT_FOUND
                     INSUFFICIENT_CREDITS -> Known.INSUFFICIENT_CREDITS
                     INSUFFICIENT_SCOPE -> Known.INSUFFICIENT_SCOPE
                     JOB_NOT_FOUND -> Known.JOB_NOT_FOUND
@@ -2038,6 +2104,16 @@ private constructor(
 
                     @JvmField val INVALID_JSON = of("invalid_json")
 
+                    @JvmField val INVALID_LANGUAGE = of("invalid_language")
+
+                    @JvmField val INVALID_LEAGUE = of("invalid_league")
+
+                    @JvmField val INVALID_GAME_ID = of("invalid_game_id")
+
+                    @JvmField val UNSUPPORTED_LEAGUE = of("unsupported_league")
+
+                    @JvmField val GAME_NOT_FOUND = of("game_not_found")
+
                     @JvmField val INSUFFICIENT_CREDITS = of("insufficient_credits")
 
                     @JvmField val INSUFFICIENT_SCOPE = of("insufficient_scope")
@@ -2358,6 +2434,11 @@ private constructor(
                     INVALID_USER_IDS,
                     INVALID_USERNAME,
                     INVALID_JSON,
+                    INVALID_LANGUAGE,
+                    INVALID_LEAGUE,
+                    INVALID_GAME_ID,
+                    UNSUPPORTED_LEAGUE,
+                    GAME_NOT_FOUND,
                     INSUFFICIENT_CREDITS,
                     INSUFFICIENT_SCOPE,
                     JOB_NOT_FOUND,
@@ -2541,6 +2622,11 @@ private constructor(
                     INVALID_USER_IDS,
                     INVALID_USERNAME,
                     INVALID_JSON,
+                    INVALID_LANGUAGE,
+                    INVALID_LEAGUE,
+                    INVALID_GAME_ID,
+                    UNSUPPORTED_LEAGUE,
+                    GAME_NOT_FOUND,
                     INSUFFICIENT_CREDITS,
                     INSUFFICIENT_SCOPE,
                     JOB_NOT_FOUND,
@@ -2725,6 +2811,11 @@ private constructor(
                         INVALID_USER_IDS -> Value.INVALID_USER_IDS
                         INVALID_USERNAME -> Value.INVALID_USERNAME
                         INVALID_JSON -> Value.INVALID_JSON
+                        INVALID_LANGUAGE -> Value.INVALID_LANGUAGE
+                        INVALID_LEAGUE -> Value.INVALID_LEAGUE
+                        INVALID_GAME_ID -> Value.INVALID_GAME_ID
+                        UNSUPPORTED_LEAGUE -> Value.UNSUPPORTED_LEAGUE
+                        GAME_NOT_FOUND -> Value.GAME_NOT_FOUND
                         INSUFFICIENT_CREDITS -> Value.INSUFFICIENT_CREDITS
                         INSUFFICIENT_SCOPE -> Value.INSUFFICIENT_SCOPE
                         JOB_NOT_FOUND -> Value.JOB_NOT_FOUND
@@ -2908,6 +2999,11 @@ private constructor(
                         INVALID_USER_IDS -> Known.INVALID_USER_IDS
                         INVALID_USERNAME -> Known.INVALID_USERNAME
                         INVALID_JSON -> Known.INVALID_JSON
+                        INVALID_LANGUAGE -> Known.INVALID_LANGUAGE
+                        INVALID_LEAGUE -> Known.INVALID_LEAGUE
+                        INVALID_GAME_ID -> Known.INVALID_GAME_ID
+                        UNSUPPORTED_LEAGUE -> Known.UNSUPPORTED_LEAGUE
+                        GAME_NOT_FOUND -> Known.GAME_NOT_FOUND
                         INSUFFICIENT_CREDITS -> Known.INSUFFICIENT_CREDITS
                         INSUFFICIENT_SCOPE -> Known.INSUFFICIENT_SCOPE
                         JOB_NOT_FOUND -> Known.JOB_NOT_FOUND
@@ -3795,6 +3891,7 @@ private constructor(
             reason == other.reason &&
             retryAfter == other.retryAfter &&
             retryAfterMs == other.retryAfterMs &&
+            nextStep == other.nextStep &&
             requiredScope == other.requiredScope &&
             allowedFields == other.allowedFields &&
             fieldErrors == other.fieldErrors &&
@@ -3808,6 +3905,7 @@ private constructor(
             reason,
             retryAfter,
             retryAfterMs,
+            nextStep,
             requiredScope,
             allowedFields,
             fieldErrors,
@@ -3818,5 +3916,5 @@ private constructor(
     override fun hashCode(): Int = hashCode
 
     override fun toString() =
-        "Error{error=$error, message=$message, reason=$reason, retryAfter=$retryAfter, retryAfterMs=$retryAfterMs, requiredScope=$requiredScope, allowedFields=$allowedFields, fieldErrors=$fieldErrors, additionalProperties=$additionalProperties}"
+        "Error{error=$error, message=$message, reason=$reason, retryAfter=$retryAfter, retryAfterMs=$retryAfterMs, nextStep=$nextStep, requiredScope=$requiredScope, allowedFields=$allowedFields, fieldErrors=$fieldErrors, additionalProperties=$additionalProperties}"
 }
