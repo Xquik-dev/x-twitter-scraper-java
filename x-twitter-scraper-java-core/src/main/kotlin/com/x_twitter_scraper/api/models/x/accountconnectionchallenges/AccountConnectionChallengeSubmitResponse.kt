@@ -21,7 +21,7 @@ import java.util.Objects
 import java.util.Optional
 import kotlin.jvm.optionals.getOrNull
 
-/** Sanitized X account summary returned by connect and reauth. */
+/** The connected account or the next email challenge. */
 class AccountConnectionChallengeSubmitResponse
 @JsonCreator(mode = JsonCreator.Mode.DISABLED)
 private constructor(
@@ -35,6 +35,7 @@ private constructor(
     private val expiresAt: JsonField<OffsetDateTime>,
     private val message: JsonField<String>,
     private val username: JsonField<String>,
+    private val challengeId: JsonField<String>,
     private val additionalProperties: MutableMap<String, JsonValue>,
 ) {
 
@@ -54,6 +55,9 @@ private constructor(
         expiresAt: JsonField<OffsetDateTime> = JsonMissing.of(),
         @JsonProperty("message") @ExcludeMissing message: JsonField<String> = JsonMissing.of(),
         @JsonProperty("username") @ExcludeMissing username: JsonField<String> = JsonMissing.of(),
+        @JsonProperty("challengeId")
+        @ExcludeMissing
+        challengeId: JsonField<String> = JsonMissing.of(),
     ) : this(
         id,
         createdAt,
@@ -65,6 +69,7 @@ private constructor(
         expiresAt,
         message,
         username,
+        challengeId,
         mutableMapOf(),
     )
 
@@ -86,12 +91,7 @@ private constructor(
      */
     fun health(): Health = health.getRequired("health")
 
-    /**
-     * Expected to always return the following:
-     * ```java
-     * JsonValue.from("active")
-     * ```
-     */
+    /** Returns `active` or `requires_email_code`. */
     @JsonProperty("status") @ExcludeMissing fun _status(): JsonValue = status
 
     /**
@@ -185,6 +185,10 @@ private constructor(
      */
     @JsonProperty("username") @ExcludeMissing fun _username(): JsonField<String> = username
 
+    fun challengeId(): Optional<String> = challengeId.getOptional("challengeId")
+
+    @JsonProperty("challengeId") @ExcludeMissing fun _challengeId(): JsonField<String> = challengeId
+
     @JsonAnySetter
     private fun putAdditionalProperty(key: String, value: JsonValue) {
         additionalProperties.put(key, value)
@@ -203,7 +207,9 @@ private constructor(
          * Returns a mutable builder for constructing an instance of
          * [AccountConnectionChallengeSubmitResponse].
          *
-         * The following fields are required:
+         * An active account needs the fields below. A new challenge needs `id`, `challengeId`,
+         * `object`, `expiresAt`, `message`, `username` and `status` set to `requires_email_code`.
+         *
          * ```java
          * .id()
          * .createdAt()
@@ -228,6 +234,7 @@ private constructor(
         private var expiresAt: JsonField<OffsetDateTime> = JsonMissing.of()
         private var message: JsonField<String> = JsonMissing.of()
         private var username: JsonField<String> = JsonMissing.of()
+        private var challengeId: JsonField<String> = JsonMissing.of()
         private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
         @JvmSynthetic
@@ -244,6 +251,7 @@ private constructor(
             expiresAt = accountConnectionChallengeSubmitResponse.expiresAt
             message = accountConnectionChallengeSubmitResponse.message
             username = accountConnectionChallengeSubmitResponse.username
+            challengeId = accountConnectionChallengeSubmitResponse.challengeId
             additionalProperties =
                 accountConnectionChallengeSubmitResponse.additionalProperties.toMutableMap()
         }
@@ -303,6 +311,10 @@ private constructor(
         /** Sets [Builder.username] to an arbitrary JSON value. */
         fun username(username: JsonField<String>) = apply { this.username = username }
 
+        fun challengeId(challengeId: String) = challengeId(JsonField.of(challengeId))
+
+        fun challengeId(challengeId: JsonField<String>) = apply { this.challengeId = challengeId }
+
         fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
             this.additionalProperties.clear()
             putAllAdditionalProperties(additionalProperties)
@@ -327,7 +339,9 @@ private constructor(
          *
          * Further updates to this [Builder] will not mutate the returned instance.
          *
-         * The following fields are required:
+         * An active account needs the fields below. A new challenge needs `id`, `challengeId`,
+         * `object`, `expiresAt`, `message`, `username` and `status` set to `requires_email_code`.
+         *
          * ```java
          * .id()
          * .createdAt()
@@ -338,20 +352,27 @@ private constructor(
          *
          * @throws IllegalStateException if any required field is unset.
          */
-        fun build(): AccountConnectionChallengeSubmitResponse =
-            AccountConnectionChallengeSubmitResponse(
-                checkRequired("id", id),
-                checkRequired("createdAt", createdAt),
-                checkRequired("health", health),
-                status,
-                checkRequired("xUserId", xUserId),
-                checkRequired("xUsername", xUsername),
-                object_,
-                expiresAt,
-                message,
-                username,
-                additionalProperties.toMutableMap(),
-            )
+        fun build(): AccountConnectionChallengeSubmitResponse {
+            val challenge = status == JsonValue.from("requires_email_code")
+            return AccountConnectionChallengeSubmitResponse(
+                    checkRequired("id", id),
+                    if (challenge) createdAt ?: JsonMissing.of()
+                    else checkRequired("createdAt", createdAt),
+                    if (challenge) health ?: JsonMissing.of() else checkRequired("health", health),
+                    status,
+                    if (challenge) xUserId ?: JsonMissing.of()
+                    else checkRequired("xUserId", xUserId),
+                    if (challenge) xUsername ?: JsonMissing.of()
+                    else checkRequired("xUsername", xUsername),
+                    object_,
+                    expiresAt,
+                    message,
+                    username,
+                    challengeId,
+                    additionalProperties.toMutableMap(),
+                )
+                .also { if (challenge) it.validate() }
+        }
     }
 
     private var validated: Boolean = false
@@ -370,19 +391,30 @@ private constructor(
         }
 
         id()
-        createdAt()
-        health().validate()
-        _status().let {
-            if (it != JsonValue.from("active")) {
-                throw XTwitterScraperInvalidDataException("'status' is invalid, received $it")
+        when (_status()) {
+            JsonValue.from("active") -> {
+                createdAt()
+                health().validate()
+                xUserId()
+                xUsername()
+                object_().ifPresent { it.validate() }
+                expiresAt()
+                message()
+                username()
+                challengeId()
             }
+            JsonValue.from("requires_email_code") -> {
+                object_.getRequired("object").validate()
+                expiresAt.getRequired("expiresAt")
+                message.getRequired("message")
+                username.getRequired("username")
+                challengeId.getRequired("challengeId")
+            }
+            else ->
+                throw XTwitterScraperInvalidDataException(
+                    "Invalid challenge submission status $status"
+                )
         }
-        xUserId()
-        xUsername()
-        object_().ifPresent { it.validate() }
-        expiresAt()
-        message()
-        username()
         validated = true
     }
 
@@ -396,10 +428,14 @@ private constructor(
 
     @JvmSynthetic
     internal fun validity(): Int =
-        (if (id.asKnown().isPresent) 1 else 0) +
+        (if (challengeId.asKnown().isPresent) 1 else 0) +
+            (if (id.asKnown().isPresent) 1 else 0) +
             (if (createdAt.asKnown().isPresent) 1 else 0) +
             (health.asKnown().getOrNull()?.validity() ?: 0) +
-            status.let { if (it == JsonValue.from("active")) 1 else 0 } +
+            status.let {
+                if (it == JsonValue.from("active") || it == JsonValue.from("requires_email_code")) 1
+                else 0
+            } +
             (if (xUserId.asKnown().isPresent) 1 else 0) +
             (if (xUsername.asKnown().isPresent) 1 else 0) +
             (object_.asKnown().getOrNull()?.validity() ?: 0) +
@@ -561,6 +597,7 @@ private constructor(
             expiresAt == other.expiresAt &&
             message == other.message &&
             username == other.username &&
+            challengeId == other.challengeId &&
             additionalProperties == other.additionalProperties
     }
 
@@ -576,6 +613,7 @@ private constructor(
             expiresAt,
             message,
             username,
+            challengeId,
             additionalProperties,
         )
     }
@@ -583,7 +621,7 @@ private constructor(
     override fun hashCode(): Int = hashCode
 
     override fun toString() =
-        "AccountConnectionChallengeSubmitResponse{id=$id, createdAt=$createdAt, health=$health, status=$status, xUserId=$xUserId, xUsername=$xUsername, object_=$object_, expiresAt=$expiresAt, message=$message, username=$username, additionalProperties=$additionalProperties}"
+        "AccountConnectionChallengeSubmitResponse{id=$id, createdAt=$createdAt, health=$health, status=$status, xUserId=$xUserId, xUsername=$xUsername, object_=$object_, expiresAt=$expiresAt, message=$message, username=$username, challengeId=$challengeId, additionalProperties=$additionalProperties}"
 
     class Object @JsonCreator private constructor(private val value: JsonField<String>) : Enum {
 

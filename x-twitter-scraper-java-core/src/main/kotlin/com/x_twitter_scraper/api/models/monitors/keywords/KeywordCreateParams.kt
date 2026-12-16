@@ -20,6 +20,7 @@ import com.x_twitter_scraper.api.core.http.QueryParams
 import com.x_twitter_scraper.api.core.toImmutable
 import com.x_twitter_scraper.api.errors.XTwitterScraperInvalidDataException
 import com.x_twitter_scraper.api.models.EventType
+import com.x_twitter_scraper.api.models.KeywordEventType
 import java.util.Collections
 import java.util.Objects
 import java.util.Optional
@@ -58,7 +59,7 @@ private constructor(
      *
      * Unlike [eventTypes], this method doesn't throw if the JSON field has an unexpected type.
      */
-    fun _eventTypes(): JsonField<List<EventType>> = body._eventTypes()
+    fun _eventTypes(): JsonField<List<KeywordEventType>> = body._eventTypes()
 
     /**
      * Returns the raw JSON value of [query].
@@ -291,7 +292,7 @@ private constructor(
     class Body
     @JsonCreator(mode = JsonCreator.Mode.DISABLED)
     private constructor(
-        private val eventTypes: JsonField<List<EventType>>,
+        private val eventTypes: JsonField<List<KeywordEventType>>,
         private val query: JsonField<String>,
         private val name: JsonField<String>,
         private val additionalProperties: MutableMap<String, JsonValue>,
@@ -301,7 +302,7 @@ private constructor(
         private constructor(
             @JsonProperty("eventTypes")
             @ExcludeMissing
-            eventTypes: JsonField<List<EventType>> = JsonMissing.of(),
+            eventTypes: JsonField<List<KeywordEventType>> = JsonMissing.of(),
             @JsonProperty("query") @ExcludeMissing query: JsonField<String> = JsonMissing.of(),
             @JsonProperty("name") @ExcludeMissing name: JsonField<String> = JsonMissing.of(),
         ) : this(
@@ -337,7 +338,7 @@ private constructor(
          */
         @JsonProperty("eventTypes")
         @ExcludeMissing
-        fun _eventTypes(): JsonField<List<EventType>> = eventTypes
+        fun _eventTypes(): JsonField<List<KeywordEventType>> = eventTypes
 
         /**
          * Returns the raw JSON value of [query].
@@ -460,7 +461,9 @@ private constructor(
              */
             fun build(): Body =
                 Body(
-                    checkRequired("eventTypes", eventTypes).map { it.toImmutable() },
+                    checkRequired("eventTypes", eventTypes).map {
+                        it.map(KeywordEventType::forRequest).toImmutable()
+                    },
                     checkRequired("query", query),
                     name,
                     additionalProperties.toMutableMap(),

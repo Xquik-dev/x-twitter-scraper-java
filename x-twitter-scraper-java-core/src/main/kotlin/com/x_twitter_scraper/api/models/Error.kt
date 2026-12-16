@@ -49,6 +49,10 @@ private constructor(
     private val requiredScope: JsonField<RequiredScope>,
     private val allowedFields: JsonField<List<String>>,
     private val fieldErrors: JsonField<List<FieldError>>,
+    private val parameter: JsonField<String>,
+    private val required: JsonField<List<String>>,
+    private val requiredPermission: JsonField<String>,
+    private val skipped: JsonField<List<PaginatedTweets.Skipped>>,
     private val additionalProperties: MutableMap<String, JsonValue>,
 ) {
 
@@ -71,6 +75,16 @@ private constructor(
         @JsonProperty("fieldErrors")
         @ExcludeMissing
         fieldErrors: JsonField<List<FieldError>> = JsonMissing.of(),
+        @JsonProperty("parameter") @ExcludeMissing parameter: JsonField<String> = JsonMissing.of(),
+        @JsonProperty("required")
+        @ExcludeMissing
+        required: JsonField<List<String>> = JsonMissing.of(),
+        @JsonProperty("requiredPermission")
+        @ExcludeMissing
+        requiredPermission: JsonField<String> = JsonMissing.of(),
+        @JsonProperty("skipped")
+        @ExcludeMissing
+        skipped: JsonField<List<PaginatedTweets.Skipped>> = JsonMissing.of(),
     ) : this(
         error,
         message,
@@ -81,6 +95,10 @@ private constructor(
         requiredScope,
         allowedFields,
         fieldErrors,
+        parameter,
+        required,
+        requiredPermission,
+        skipped,
         mutableMapOf(),
     )
 
@@ -220,6 +238,27 @@ private constructor(
     @ExcludeMissing
     fun _fieldErrors(): JsonField<List<FieldError>> = fieldErrors
 
+    fun parameter(): Optional<String> = parameter.getOptional("parameter")
+
+    @JsonProperty("parameter") @ExcludeMissing fun _parameter(): JsonField<String> = parameter
+
+    fun required(): Optional<List<String>> = required.getOptional("required")
+
+    @JsonProperty("required") @ExcludeMissing fun _required(): JsonField<List<String>> = required
+
+    fun requiredPermission(): Optional<String> =
+        requiredPermission.getOptional("requiredPermission")
+
+    @JsonProperty("requiredPermission")
+    @ExcludeMissing
+    fun _requiredPermission(): JsonField<String> = requiredPermission
+
+    fun skipped(): Optional<List<PaginatedTweets.Skipped>> = skipped.getOptional("skipped")
+
+    @JsonProperty("skipped")
+    @ExcludeMissing
+    fun _skipped(): JsonField<List<PaginatedTweets.Skipped>> = skipped
+
     @JsonAnySetter
     private fun putAdditionalProperty(key: String, value: JsonValue) {
         additionalProperties.put(key, value)
@@ -257,6 +296,10 @@ private constructor(
         private var requiredScope: JsonField<RequiredScope> = JsonMissing.of()
         private var allowedFields: JsonField<MutableList<String>>? = null
         private var fieldErrors: JsonField<MutableList<FieldError>>? = null
+        private var parameter: JsonField<String> = JsonMissing.of()
+        private var required: JsonField<List<String>> = JsonMissing.of()
+        private var requiredPermission: JsonField<String> = JsonMissing.of()
+        private var skipped: JsonField<List<PaginatedTweets.Skipped>> = JsonMissing.of()
         private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
         @JvmSynthetic
@@ -270,6 +313,10 @@ private constructor(
             requiredScope = error.requiredScope
             allowedFields = error.allowedFields.map { it.toMutableList() }
             fieldErrors = error.fieldErrors.map { it.toMutableList() }
+            parameter = error.parameter
+            required = error.required
+            requiredPermission = error.requiredPermission
+            skipped = error.skipped
             additionalProperties = error.additionalProperties.toMutableMap()
         }
 
@@ -393,6 +440,29 @@ private constructor(
                 }
         }
 
+        fun parameter(parameter: String) = parameter(JsonField.of(parameter))
+
+        fun parameter(parameter: JsonField<String>) = apply { this.parameter = parameter }
+
+        fun required(required: List<String>) = required(JsonField.of(required))
+
+        fun required(required: JsonField<List<String>>) = apply {
+            this.required = required.map { it.toImmutable() }
+        }
+
+        fun requiredPermission(requiredPermission: String) =
+            requiredPermission(JsonField.of(requiredPermission))
+
+        fun requiredPermission(requiredPermission: JsonField<String>) = apply {
+            this.requiredPermission = requiredPermission
+        }
+
+        fun skipped(skipped: List<PaginatedTweets.Skipped>) = skipped(JsonField.of(skipped))
+
+        fun skipped(skipped: JsonField<List<PaginatedTweets.Skipped>>) = apply {
+            this.skipped = skipped.map { it.toImmutable() }
+        }
+
         fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
             this.additionalProperties.clear()
             putAllAdditionalProperties(additionalProperties)
@@ -435,6 +505,10 @@ private constructor(
                 requiredScope,
                 (allowedFields ?: JsonMissing.of()).map { it.toImmutable() },
                 (fieldErrors ?: JsonMissing.of()).map { it.toImmutable() },
+                parameter,
+                required,
+                requiredPermission,
+                skipped,
                 additionalProperties.toMutableMap(),
             )
     }
@@ -463,6 +537,13 @@ private constructor(
         requiredScope().ifPresent { it.validate() }
         allowedFields()
         fieldErrors().ifPresent { it.forEach { it.validate() } }
+        parameter()
+        required()
+        requiredPermission().ifPresent {
+            if (it != "connectsXAccounts")
+                throw XTwitterScraperInvalidDataException("Unknown permission $it")
+        }
+        skipped().ifPresent { it.forEach { it.validate() } }
         validated = true
     }
 
@@ -476,7 +557,11 @@ private constructor(
 
     @JvmSynthetic
     internal fun validity(): Int =
-        (error.asKnown().getOrNull()?.validity() ?: 0) +
+        (if (skipped.asKnown().isPresent) 1 else 0) +
+            (if (requiredPermission.asKnown().isPresent) 1 else 0) +
+            (if (required.asKnown().isPresent) 1 else 0) +
+            (if (parameter.asKnown().isPresent) 1 else 0) +
+            (error.asKnown().getOrNull()?.validity() ?: 0) +
             (if (message.asKnown().isPresent) 1 else 0) +
             (if (reason.asKnown().isPresent) 1 else 0) +
             (if (retryAfter.asKnown().isPresent) 1 else 0) +
@@ -804,6 +889,7 @@ private constructor(
 
                 @JvmField val UNAUTHENTICATED = of("unauthenticated")
 
+                @JvmField val UNSUPPORTED_CURSOR_PARAMETER = of("unsupported_cursor_parameter")
                 @JvmField val UNSUPPORTED_FIELD = of("unsupported_field")
 
                 @JvmField val USER_NOT_FOUND = of("user_not_found")
@@ -1023,6 +1109,7 @@ private constructor(
 
                 @JvmField val X_TRANSIENT_ERROR = of("x_transient_error")
 
+                @JvmField val X_USERNAME_TAKEN = of("x_username_taken")
                 @JvmField val X_USER_LOOKUP_FAILED = of("x_user_lookup_failed")
 
                 @JvmField val X_VIDEO_TOO_LARGE = of("x_video_too_large")
@@ -1099,6 +1186,7 @@ private constructor(
                 SUBSCRIPTION_INACTIVE,
                 TWEET_NOT_FOUND,
                 UNAUTHENTICATED,
+                UNSUPPORTED_CURSOR_PARAMETER,
                 UNSUPPORTED_FIELD,
                 USER_NOT_FOUND,
                 BODY_TOO_LARGE,
@@ -1208,6 +1296,7 @@ private constructor(
                 X_REPLY_TARGET_UNAVAILABLE,
                 X_TARGET_NOT_FOUND,
                 X_TRANSIENT_ERROR,
+                X_USERNAME_TAKEN,
                 X_USER_LOOKUP_FAILED,
                 X_VIDEO_TOO_LARGE,
                 X_WRITE_AMBIGUOUS,
@@ -1287,6 +1376,7 @@ private constructor(
                 SUBSCRIPTION_INACTIVE,
                 TWEET_NOT_FOUND,
                 UNAUTHENTICATED,
+                UNSUPPORTED_CURSOR_PARAMETER,
                 UNSUPPORTED_FIELD,
                 USER_NOT_FOUND,
                 BODY_TOO_LARGE,
@@ -1396,6 +1486,7 @@ private constructor(
                 X_REPLY_TARGET_UNAVAILABLE,
                 X_TARGET_NOT_FOUND,
                 X_TRANSIENT_ERROR,
+                X_USERNAME_TAKEN,
                 X_USER_LOOKUP_FAILED,
                 X_VIDEO_TOO_LARGE,
                 X_WRITE_AMBIGUOUS,
@@ -1477,6 +1568,7 @@ private constructor(
                     SUBSCRIPTION_INACTIVE -> Value.SUBSCRIPTION_INACTIVE
                     TWEET_NOT_FOUND -> Value.TWEET_NOT_FOUND
                     UNAUTHENTICATED -> Value.UNAUTHENTICATED
+                    UNSUPPORTED_CURSOR_PARAMETER -> Value.UNSUPPORTED_CURSOR_PARAMETER
                     UNSUPPORTED_FIELD -> Value.UNSUPPORTED_FIELD
                     USER_NOT_FOUND -> Value.USER_NOT_FOUND
                     BODY_TOO_LARGE -> Value.BODY_TOO_LARGE
@@ -1586,6 +1678,7 @@ private constructor(
                     X_REPLY_TARGET_UNAVAILABLE -> Value.X_REPLY_TARGET_UNAVAILABLE
                     X_TARGET_NOT_FOUND -> Value.X_TARGET_NOT_FOUND
                     X_TRANSIENT_ERROR -> Value.X_TRANSIENT_ERROR
+                    X_USERNAME_TAKEN -> Value.X_USERNAME_TAKEN
                     X_USER_LOOKUP_FAILED -> Value.X_USER_LOOKUP_FAILED
                     X_VIDEO_TOO_LARGE -> Value.X_VIDEO_TOO_LARGE
                     X_WRITE_AMBIGUOUS -> Value.X_WRITE_AMBIGUOUS
@@ -1665,6 +1758,7 @@ private constructor(
                     SUBSCRIPTION_INACTIVE -> Known.SUBSCRIPTION_INACTIVE
                     TWEET_NOT_FOUND -> Known.TWEET_NOT_FOUND
                     UNAUTHENTICATED -> Known.UNAUTHENTICATED
+                    UNSUPPORTED_CURSOR_PARAMETER -> Known.UNSUPPORTED_CURSOR_PARAMETER
                     UNSUPPORTED_FIELD -> Known.UNSUPPORTED_FIELD
                     USER_NOT_FOUND -> Known.USER_NOT_FOUND
                     BODY_TOO_LARGE -> Known.BODY_TOO_LARGE
@@ -1774,6 +1868,7 @@ private constructor(
                     X_REPLY_TARGET_UNAVAILABLE -> Known.X_REPLY_TARGET_UNAVAILABLE
                     X_TARGET_NOT_FOUND -> Known.X_TARGET_NOT_FOUND
                     X_TRANSIENT_ERROR -> Known.X_TRANSIENT_ERROR
+                    X_USERNAME_TAKEN -> Known.X_USERNAME_TAKEN
                     X_USER_LOOKUP_FAILED -> Known.X_USER_LOOKUP_FAILED
                     X_VIDEO_TOO_LARGE -> Known.X_VIDEO_TOO_LARGE
                     X_WRITE_AMBIGUOUS -> Known.X_WRITE_AMBIGUOUS
@@ -1843,6 +1938,8 @@ private constructor(
             private val code: JsonField<Code>,
             private val message: JsonField<String>,
             private val type: JsonField<Type>,
+            private val reason: JsonField<String>,
+            private val nextStep: JsonField<String>,
             private val additionalProperties: MutableMap<String, JsonValue>,
         ) {
 
@@ -1853,7 +1950,20 @@ private constructor(
                 @ExcludeMissing
                 message: JsonField<String> = JsonMissing.of(),
                 @JsonProperty("type") @ExcludeMissing type: JsonField<Type> = JsonMissing.of(),
-            ) : this(code, message, type, mutableMapOf())
+                @JsonProperty("reason")
+                @ExcludeMissing
+                reason: JsonField<String> = JsonMissing.of(),
+                @JsonProperty("next_step")
+                @ExcludeMissing
+                nextStep: JsonField<String> = JsonMissing.of(),
+            ) : this(
+                code,
+                message,
+                type,
+                reason,
+                nextStep,
+                mutableMapOf(),
+            )
 
             /**
              * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type
@@ -1894,6 +2004,14 @@ private constructor(
              */
             @JsonProperty("type") @ExcludeMissing fun _type(): JsonField<Type> = type
 
+            fun reason(): Optional<String> = reason.getOptional("reason")
+
+            @JsonProperty("reason") @ExcludeMissing fun _reason(): JsonField<String> = reason
+
+            fun nextStep(): Optional<String> = nextStep.getOptional("next_step")
+
+            @JsonProperty("next_step") @ExcludeMissing fun _nextStep(): JsonField<String> = nextStep
+
             @JsonAnySetter
             private fun putAdditionalProperty(key: String, value: JsonValue) {
                 additionalProperties.put(key, value)
@@ -1927,6 +2045,8 @@ private constructor(
                 private var code: JsonField<Code>? = null
                 private var message: JsonField<String>? = null
                 private var type: JsonField<Type>? = null
+                private var reason: JsonField<String> = JsonMissing.of()
+                private var nextStep: JsonField<String> = JsonMissing.of()
                 private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
                 @JvmSynthetic
@@ -1934,6 +2054,8 @@ private constructor(
                     code = structuredError.code
                     message = structuredError.message
                     type = structuredError.type
+                    reason = structuredError.reason
+                    nextStep = structuredError.nextStep
                     additionalProperties = structuredError.additionalProperties.toMutableMap()
                 }
 
@@ -1951,6 +2073,14 @@ private constructor(
 
                 /** Sets [Builder.type] to an arbitrary JSON value. */
                 fun type(type: JsonField<Type>) = apply { this.type = type }
+
+                fun reason(reason: String) = reason(JsonField.of(reason))
+
+                fun reason(reason: JsonField<String>) = apply { this.reason = reason }
+
+                fun nextStep(nextStep: String) = nextStep(JsonField.of(nextStep))
+
+                fun nextStep(nextStep: JsonField<String>) = apply { this.nextStep = nextStep }
 
                 fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
                     this.additionalProperties.clear()
@@ -1993,6 +2123,8 @@ private constructor(
                         checkRequired("code", code),
                         checkRequired("message", message),
                         checkRequired("type", type),
+                        reason,
+                        nextStep,
                         additionalProperties.toMutableMap(),
                     )
             }
@@ -2017,6 +2149,8 @@ private constructor(
                 code().validate()
                 message()
                 type().validate()
+                reason()
+                nextStep()
                 validated = true
             }
 
@@ -2030,7 +2164,9 @@ private constructor(
 
             @JvmSynthetic
             internal fun validity(): Int =
-                (code.asKnown().getOrNull()?.validity() ?: 0) +
+                (if (nextStep.asKnown().isPresent) 1 else 0) +
+                    (if (reason.asKnown().isPresent) 1 else 0) +
+                    (code.asKnown().getOrNull()?.validity() ?: 0) +
                     (if (message.asKnown().isPresent) 1 else 0) +
                     (type.asKnown().getOrNull()?.validity() ?: 0)
 
@@ -2170,6 +2306,7 @@ private constructor(
 
                     @JvmField val UNAUTHENTICATED = of("unauthenticated")
 
+                    @JvmField val UNSUPPORTED_CURSOR_PARAMETER = of("unsupported_cursor_parameter")
                     @JvmField val UNSUPPORTED_FIELD = of("unsupported_field")
 
                     @JvmField val USER_NOT_FOUND = of("user_not_found")
@@ -2391,6 +2528,7 @@ private constructor(
 
                     @JvmField val X_TRANSIENT_ERROR = of("x_transient_error")
 
+                    @JvmField val X_USERNAME_TAKEN = of("x_username_taken")
                     @JvmField val X_USER_LOOKUP_FAILED = of("x_user_lookup_failed")
 
                     @JvmField val X_VIDEO_TOO_LARGE = of("x_video_too_large")
@@ -2467,6 +2605,7 @@ private constructor(
                     SUBSCRIPTION_INACTIVE,
                     TWEET_NOT_FOUND,
                     UNAUTHENTICATED,
+                    UNSUPPORTED_CURSOR_PARAMETER,
                     UNSUPPORTED_FIELD,
                     USER_NOT_FOUND,
                     BODY_TOO_LARGE,
@@ -2576,6 +2715,7 @@ private constructor(
                     X_REPLY_TARGET_UNAVAILABLE,
                     X_TARGET_NOT_FOUND,
                     X_TRANSIENT_ERROR,
+                    X_USERNAME_TAKEN,
                     X_USER_LOOKUP_FAILED,
                     X_VIDEO_TOO_LARGE,
                     X_WRITE_AMBIGUOUS,
@@ -2655,6 +2795,7 @@ private constructor(
                     SUBSCRIPTION_INACTIVE,
                     TWEET_NOT_FOUND,
                     UNAUTHENTICATED,
+                    UNSUPPORTED_CURSOR_PARAMETER,
                     UNSUPPORTED_FIELD,
                     USER_NOT_FOUND,
                     BODY_TOO_LARGE,
@@ -2764,6 +2905,7 @@ private constructor(
                     X_REPLY_TARGET_UNAVAILABLE,
                     X_TARGET_NOT_FOUND,
                     X_TRANSIENT_ERROR,
+                    X_USERNAME_TAKEN,
                     X_USER_LOOKUP_FAILED,
                     X_VIDEO_TOO_LARGE,
                     X_WRITE_AMBIGUOUS,
@@ -2844,6 +2986,7 @@ private constructor(
                         SUBSCRIPTION_INACTIVE -> Value.SUBSCRIPTION_INACTIVE
                         TWEET_NOT_FOUND -> Value.TWEET_NOT_FOUND
                         UNAUTHENTICATED -> Value.UNAUTHENTICATED
+                        UNSUPPORTED_CURSOR_PARAMETER -> Value.UNSUPPORTED_CURSOR_PARAMETER
                         UNSUPPORTED_FIELD -> Value.UNSUPPORTED_FIELD
                         USER_NOT_FOUND -> Value.USER_NOT_FOUND
                         BODY_TOO_LARGE -> Value.BODY_TOO_LARGE
@@ -2953,6 +3096,7 @@ private constructor(
                         X_REPLY_TARGET_UNAVAILABLE -> Value.X_REPLY_TARGET_UNAVAILABLE
                         X_TARGET_NOT_FOUND -> Value.X_TARGET_NOT_FOUND
                         X_TRANSIENT_ERROR -> Value.X_TRANSIENT_ERROR
+                        X_USERNAME_TAKEN -> Value.X_USERNAME_TAKEN
                         X_USER_LOOKUP_FAILED -> Value.X_USER_LOOKUP_FAILED
                         X_VIDEO_TOO_LARGE -> Value.X_VIDEO_TOO_LARGE
                         X_WRITE_AMBIGUOUS -> Value.X_WRITE_AMBIGUOUS
@@ -3032,6 +3176,7 @@ private constructor(
                         SUBSCRIPTION_INACTIVE -> Known.SUBSCRIPTION_INACTIVE
                         TWEET_NOT_FOUND -> Known.TWEET_NOT_FOUND
                         UNAUTHENTICATED -> Known.UNAUTHENTICATED
+                        UNSUPPORTED_CURSOR_PARAMETER -> Known.UNSUPPORTED_CURSOR_PARAMETER
                         UNSUPPORTED_FIELD -> Known.UNSUPPORTED_FIELD
                         USER_NOT_FOUND -> Known.USER_NOT_FOUND
                         BODY_TOO_LARGE -> Known.BODY_TOO_LARGE
@@ -3141,6 +3286,7 @@ private constructor(
                         X_REPLY_TARGET_UNAVAILABLE -> Known.X_REPLY_TARGET_UNAVAILABLE
                         X_TARGET_NOT_FOUND -> Known.X_TARGET_NOT_FOUND
                         X_TRANSIENT_ERROR -> Known.X_TRANSIENT_ERROR
+                        X_USERNAME_TAKEN -> Known.X_USERNAME_TAKEN
                         X_USER_LOOKUP_FAILED -> Known.X_USER_LOOKUP_FAILED
                         X_VIDEO_TOO_LARGE -> Known.X_VIDEO_TOO_LARGE
                         X_WRITE_AMBIGUOUS -> Known.X_WRITE_AMBIGUOUS
@@ -3360,17 +3506,19 @@ private constructor(
                     code == other.code &&
                     message == other.message &&
                     type == other.type &&
+                    reason == other.reason &&
+                    nextStep == other.nextStep &&
                     additionalProperties == other.additionalProperties
             }
 
             private val hashCode: Int by lazy {
-                Objects.hash(code, message, type, additionalProperties)
+                Objects.hash(code, message, type, reason, nextStep, additionalProperties)
             }
 
             override fun hashCode(): Int = hashCode
 
             override fun toString() =
-                "StructuredError{code=$code, message=$message, type=$type, additionalProperties=$additionalProperties}"
+                "StructuredError{code=$code, message=$message, type=$type, reason=$reason, nextStep=$nextStep, additionalProperties=$additionalProperties}"
         }
     }
 
@@ -3895,6 +4043,10 @@ private constructor(
             requiredScope == other.requiredScope &&
             allowedFields == other.allowedFields &&
             fieldErrors == other.fieldErrors &&
+            parameter == other.parameter &&
+            required == other.required &&
+            requiredPermission == other.requiredPermission &&
+            skipped == other.skipped &&
             additionalProperties == other.additionalProperties
     }
 
@@ -3909,6 +4061,10 @@ private constructor(
             requiredScope,
             allowedFields,
             fieldErrors,
+            parameter,
+            required,
+            requiredPermission,
+            skipped,
             additionalProperties,
         )
     }
@@ -3916,5 +4072,5 @@ private constructor(
     override fun hashCode(): Int = hashCode
 
     override fun toString() =
-        "Error{error=$error, message=$message, reason=$reason, retryAfter=$retryAfter, retryAfterMs=$retryAfterMs, nextStep=$nextStep, requiredScope=$requiredScope, allowedFields=$allowedFields, fieldErrors=$fieldErrors, additionalProperties=$additionalProperties}"
+        "Error{error=$error, message=$message, reason=$reason, retryAfter=$retryAfter, retryAfterMs=$retryAfterMs, nextStep=$nextStep, requiredScope=$requiredScope, allowedFields=$allowedFields, fieldErrors=$fieldErrors, parameter=$parameter, required=$required, requiredPermission=$requiredPermission, skipped=$skipped, additionalProperties=$additionalProperties}"
 }

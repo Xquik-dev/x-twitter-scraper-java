@@ -1018,6 +1018,7 @@ private constructor(
         private val object_: JsonValue,
         private val status: JsonValue,
         private val username: JsonField<String>,
+        private val challengeId: JsonField<String>,
         private val additionalProperties: MutableMap<String, JsonValue>,
     ) {
 
@@ -1033,7 +1034,19 @@ private constructor(
             @JsonProperty("username")
             @ExcludeMissing
             username: JsonField<String> = JsonMissing.of(),
-        ) : this(id, expiresAt, message, object_, status, username, mutableMapOf())
+            @JsonProperty("challengeId")
+            @ExcludeMissing
+            challengeId: JsonField<String> = JsonMissing.of(),
+        ) : this(
+            id,
+            expiresAt,
+            message,
+            object_,
+            status,
+            username,
+            challengeId,
+            mutableMapOf(),
+        )
 
         /**
          * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or
@@ -1105,6 +1118,12 @@ private constructor(
          */
         @JsonProperty("username") @ExcludeMissing fun _username(): JsonField<String> = username
 
+        fun challengeId(): String = challengeId.getRequired("challengeId")
+
+        @JsonProperty("challengeId")
+        @ExcludeMissing
+        fun _challengeId(): JsonField<String> = challengeId
+
         @JsonAnySetter
         private fun putAdditionalProperty(key: String, value: JsonValue) {
             additionalProperties.put(key, value)
@@ -1126,6 +1145,7 @@ private constructor(
              * The following fields are required:
              * ```java
              * .id()
+             * .challengeId()
              * .expiresAt()
              * .message()
              * .username()
@@ -1143,6 +1163,7 @@ private constructor(
             private var object_: JsonValue = JsonValue.from("x_account_connection_challenge")
             private var status: JsonValue = JsonValue.from("requires_email_code")
             private var username: JsonField<String>? = null
+            private var challengeId: JsonField<String>? = null
             private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
             @JvmSynthetic
@@ -1153,6 +1174,7 @@ private constructor(
                 object_ = xAccountConnectionChallenge.object_
                 status = xAccountConnectionChallenge.status
                 username = xAccountConnectionChallenge.username
+                challengeId = xAccountConnectionChallenge.challengeId
                 additionalProperties =
                     xAccountConnectionChallenge.additionalProperties.toMutableMap()
             }
@@ -1199,6 +1221,12 @@ private constructor(
             /** Sets [Builder.username] to an arbitrary JSON value. */
             fun username(username: JsonField<String>) = apply { this.username = username }
 
+            fun challengeId(challengeId: String) = challengeId(JsonField.of(challengeId))
+
+            fun challengeId(challengeId: JsonField<String>) = apply {
+                this.challengeId = challengeId
+            }
+
             fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
                 this.additionalProperties.clear()
                 putAllAdditionalProperties(additionalProperties)
@@ -1226,6 +1254,7 @@ private constructor(
              * The following fields are required:
              * ```java
              * .id()
+             * .challengeId()
              * .expiresAt()
              * .message()
              * .username()
@@ -1241,6 +1270,7 @@ private constructor(
                     object_,
                     status,
                     checkRequired("username", username),
+                    checkRequired("challengeId", challengeId),
                     additionalProperties.toMutableMap(),
                 )
         }
@@ -1275,6 +1305,7 @@ private constructor(
                 }
             }
             username()
+            challengeId()
             validated = true
         }
 
@@ -1288,7 +1319,8 @@ private constructor(
 
         @JvmSynthetic
         internal fun validity(): Int =
-            (if (id.asKnown().isPresent) 1 else 0) +
+            (if (challengeId.asKnown().isPresent) 1 else 0) +
+                (if (id.asKnown().isPresent) 1 else 0) +
                 (if (expiresAt.asKnown().isPresent) 1 else 0) +
                 (if (message.asKnown().isPresent) 1 else 0) +
                 object_.let {
@@ -1309,16 +1341,26 @@ private constructor(
                 object_ == other.object_ &&
                 status == other.status &&
                 username == other.username &&
+                challengeId == other.challengeId &&
                 additionalProperties == other.additionalProperties
         }
 
         private val hashCode: Int by lazy {
-            Objects.hash(id, expiresAt, message, object_, status, username, additionalProperties)
+            Objects.hash(
+                id,
+                expiresAt,
+                message,
+                object_,
+                status,
+                username,
+                challengeId,
+                additionalProperties,
+            )
         }
 
         override fun hashCode(): Int = hashCode
 
         override fun toString() =
-            "XAccountConnectionChallenge{id=$id, expiresAt=$expiresAt, message=$message, object_=$object_, status=$status, username=$username, additionalProperties=$additionalProperties}"
+            "XAccountConnectionChallenge{id=$id, expiresAt=$expiresAt, message=$message, object_=$object_, status=$status, username=$username, challengeId=$challengeId, additionalProperties=$additionalProperties}"
     }
 }

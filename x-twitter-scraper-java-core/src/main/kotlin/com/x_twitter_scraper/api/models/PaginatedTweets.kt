@@ -1147,8 +1147,8 @@ private constructor(
 
         /** A builder for [Skipped]. */
         class Builder internal constructor() {
-            private var entry: JsonField<String> = JsonMissing.of()
-            private var reason: JsonField<String> = JsonMissing.of()
+            private var entry: JsonField<String>? = null
+            private var reason: JsonField<String>? = null
             private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
             @JvmSynthetic
@@ -1194,8 +1194,8 @@ private constructor(
              */
             fun build(): Skipped =
                 Skipped(
-                    entry,
-                    reason,
+                    checkRequired("entry", entry),
+                    checkRequired("reason", reason),
                     additionalProperties.toMutableMap(),
                 )
         }
@@ -1215,8 +1215,8 @@ private constructor(
             if (validated) {
                 return@apply
             }
-            entry()
-            reason()
+            entry.getRequired("entry")
+            reason.getRequired("reason")
             validated = true
         }
 

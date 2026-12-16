@@ -840,6 +840,7 @@ private constructor(
         private val retryable: JsonField<Boolean>,
         private val status: JsonValue,
         private val reason: JsonField<String>,
+        private val retryAfterMs: JsonField<Long>,
         private val additionalProperties: MutableMap<String, JsonValue>,
     ) {
 
@@ -853,7 +854,19 @@ private constructor(
             retryable: JsonField<Boolean> = JsonMissing.of(),
             @JsonProperty("status") @ExcludeMissing status: JsonValue = JsonMissing.of(),
             @JsonProperty("reason") @ExcludeMissing reason: JsonField<String> = JsonMissing.of(),
-        ) : this(id, error, object_, retryable, status, reason, mutableMapOf())
+            @JsonProperty("retryAfterMs")
+            @ExcludeMissing
+            retryAfterMs: JsonField<Long> = JsonMissing.of(),
+        ) : this(
+            id,
+            error,
+            object_,
+            retryable,
+            status,
+            reason,
+            retryAfterMs,
+            mutableMapOf(),
+        )
 
         /**
          * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or
@@ -920,6 +933,12 @@ private constructor(
          */
         @JsonProperty("reason") @ExcludeMissing fun _reason(): JsonField<String> = reason
 
+        fun retryAfterMs(): Optional<Long> = retryAfterMs.getOptional("retryAfterMs")
+
+        @JsonProperty("retryAfterMs")
+        @ExcludeMissing
+        fun _retryAfterMs(): JsonField<Long> = retryAfterMs
+
         @JsonAnySetter
         private fun putAdditionalProperty(key: String, value: JsonValue) {
             additionalProperties.put(key, value)
@@ -956,6 +975,7 @@ private constructor(
             private var retryable: JsonField<Boolean>? = null
             private var status: JsonValue = JsonValue.from("failed")
             private var reason: JsonField<String> = JsonMissing.of()
+            private var retryAfterMs: JsonField<Long> = JsonMissing.of()
             private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
             @JvmSynthetic
@@ -966,6 +986,7 @@ private constructor(
                 retryable = failed.retryable
                 status = failed.status
                 reason = failed.reason
+                retryAfterMs = failed.retryAfterMs
                 additionalProperties = failed.additionalProperties.toMutableMap()
             }
 
@@ -1009,6 +1030,12 @@ private constructor(
             /** Sets [Builder.reason] to an arbitrary JSON value. */
             fun reason(reason: JsonField<String>) = apply { this.reason = reason }
 
+            fun retryAfterMs(retryAfterMs: Long) = retryAfterMs(JsonField.of(retryAfterMs))
+
+            fun retryAfterMs(retryAfterMs: JsonField<Long>) = apply {
+                this.retryAfterMs = retryAfterMs
+            }
+
             fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
                 this.additionalProperties.clear()
                 putAllAdditionalProperties(additionalProperties)
@@ -1050,6 +1077,7 @@ private constructor(
                     checkRequired("retryable", retryable),
                     status,
                     reason,
+                    retryAfterMs,
                     additionalProperties.toMutableMap(),
                 )
         }
@@ -1084,6 +1112,7 @@ private constructor(
                 }
             }
             reason()
+            retryAfterMs()
             validated = true
         }
 
@@ -1097,7 +1126,8 @@ private constructor(
 
         @JvmSynthetic
         internal fun validity(): Int =
-            (if (id.asKnown().isPresent) 1 else 0) +
+            (if (retryAfterMs.asKnown().isPresent) 1 else 0) +
+                (if (id.asKnown().isPresent) 1 else 0) +
                 (if (error.asKnown().isPresent) 1 else 0) +
                 object_.let { if (it == JsonValue.from("x_account_connection_attempt")) 1 else 0 } +
                 (if (retryable.asKnown().isPresent) 1 else 0) +
@@ -1116,17 +1146,27 @@ private constructor(
                 retryable == other.retryable &&
                 status == other.status &&
                 reason == other.reason &&
+                retryAfterMs == other.retryAfterMs &&
                 additionalProperties == other.additionalProperties
         }
 
         private val hashCode: Int by lazy {
-            Objects.hash(id, error, object_, retryable, status, reason, additionalProperties)
+            Objects.hash(
+                id,
+                error,
+                object_,
+                retryable,
+                status,
+                reason,
+                retryAfterMs,
+                additionalProperties,
+            )
         }
 
         override fun hashCode(): Int = hashCode
 
         override fun toString() =
-            "Failed{id=$id, error=$error, object_=$object_, retryable=$retryable, status=$status, reason=$reason, additionalProperties=$additionalProperties}"
+            "Failed{id=$id, error=$error, object_=$object_, retryable=$retryable, status=$status, reason=$reason, retryAfterMs=$retryAfterMs, additionalProperties=$additionalProperties}"
     }
 
     /**
@@ -1142,6 +1182,7 @@ private constructor(
         private val object_: JsonValue,
         private val status: JsonValue,
         private val username: JsonField<String>,
+        private val challengeId: JsonField<String>,
         private val additionalProperties: MutableMap<String, JsonValue>,
     ) {
 
@@ -1157,7 +1198,19 @@ private constructor(
             @JsonProperty("username")
             @ExcludeMissing
             username: JsonField<String> = JsonMissing.of(),
-        ) : this(id, expiresAt, message, object_, status, username, mutableMapOf())
+            @JsonProperty("challengeId")
+            @ExcludeMissing
+            challengeId: JsonField<String> = JsonMissing.of(),
+        ) : this(
+            id,
+            expiresAt,
+            message,
+            object_,
+            status,
+            username,
+            challengeId,
+            mutableMapOf(),
+        )
 
         /**
          * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or
@@ -1229,6 +1282,12 @@ private constructor(
          */
         @JsonProperty("username") @ExcludeMissing fun _username(): JsonField<String> = username
 
+        fun challengeId(): String = challengeId.getRequired("challengeId")
+
+        @JsonProperty("challengeId")
+        @ExcludeMissing
+        fun _challengeId(): JsonField<String> = challengeId
+
         @JsonAnySetter
         private fun putAdditionalProperty(key: String, value: JsonValue) {
             additionalProperties.put(key, value)
@@ -1249,6 +1308,7 @@ private constructor(
              * The following fields are required:
              * ```java
              * .id()
+             * .challengeId()
              * .expiresAt()
              * .message()
              * .username()
@@ -1266,6 +1326,7 @@ private constructor(
             private var object_: JsonValue = JsonValue.from("x_account_connection_challenge")
             private var status: JsonValue = JsonValue.from("requires_email_code")
             private var username: JsonField<String>? = null
+            private var challengeId: JsonField<String>? = null
             private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
             @JvmSynthetic
@@ -1276,6 +1337,7 @@ private constructor(
                 object_ = requiresEmailCode.object_
                 status = requiresEmailCode.status
                 username = requiresEmailCode.username
+                challengeId = requiresEmailCode.challengeId
                 additionalProperties = requiresEmailCode.additionalProperties.toMutableMap()
             }
 
@@ -1321,6 +1383,12 @@ private constructor(
             /** Sets [Builder.username] to an arbitrary JSON value. */
             fun username(username: JsonField<String>) = apply { this.username = username }
 
+            fun challengeId(challengeId: String) = challengeId(JsonField.of(challengeId))
+
+            fun challengeId(challengeId: JsonField<String>) = apply {
+                this.challengeId = challengeId
+            }
+
             fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
                 this.additionalProperties.clear()
                 putAllAdditionalProperties(additionalProperties)
@@ -1348,6 +1416,7 @@ private constructor(
              * The following fields are required:
              * ```java
              * .id()
+             * .challengeId()
              * .expiresAt()
              * .message()
              * .username()
@@ -1363,6 +1432,7 @@ private constructor(
                     object_,
                     status,
                     checkRequired("username", username),
+                    checkRequired("challengeId", challengeId),
                     additionalProperties.toMutableMap(),
                 )
         }
@@ -1397,6 +1467,7 @@ private constructor(
                 }
             }
             username()
+            challengeId()
             validated = true
         }
 
@@ -1410,7 +1481,8 @@ private constructor(
 
         @JvmSynthetic
         internal fun validity(): Int =
-            (if (id.asKnown().isPresent) 1 else 0) +
+            (if (challengeId.asKnown().isPresent) 1 else 0) +
+                (if (id.asKnown().isPresent) 1 else 0) +
                 (if (expiresAt.asKnown().isPresent) 1 else 0) +
                 (if (message.asKnown().isPresent) 1 else 0) +
                 object_.let {
@@ -1431,16 +1503,26 @@ private constructor(
                 object_ == other.object_ &&
                 status == other.status &&
                 username == other.username &&
+                challengeId == other.challengeId &&
                 additionalProperties == other.additionalProperties
         }
 
         private val hashCode: Int by lazy {
-            Objects.hash(id, expiresAt, message, object_, status, username, additionalProperties)
+            Objects.hash(
+                id,
+                expiresAt,
+                message,
+                object_,
+                status,
+                username,
+                challengeId,
+                additionalProperties,
+            )
         }
 
         override fun hashCode(): Int = hashCode
 
         override fun toString() =
-            "RequiresEmailCode{id=$id, expiresAt=$expiresAt, message=$message, object_=$object_, status=$status, username=$username, additionalProperties=$additionalProperties}"
+            "RequiresEmailCode{id=$id, expiresAt=$expiresAt, message=$message, object_=$object_, status=$status, username=$username, challengeId=$challengeId, additionalProperties=$additionalProperties}"
     }
 }
