@@ -28,6 +28,7 @@ private constructor(
     private val text: JsonField<String>,
     private val goal: JsonField<String>,
     private val topic: JsonField<String>,
+    private val updatedAt: JsonField<OffsetDateTime>,
     private val additionalProperties: MutableMap<String, JsonValue>,
 ) {
 
@@ -40,7 +41,18 @@ private constructor(
         @JsonProperty("text") @ExcludeMissing text: JsonField<String> = JsonMissing.of(),
         @JsonProperty("goal") @ExcludeMissing goal: JsonField<String> = JsonMissing.of(),
         @JsonProperty("topic") @ExcludeMissing topic: JsonField<String> = JsonMissing.of(),
-    ) : this(id, createdAt, text, goal, topic, mutableMapOf())
+        @JsonProperty("updatedAt")
+        @ExcludeMissing
+        updatedAt: JsonField<OffsetDateTime> = JsonMissing.of(),
+    ) : this(
+        id,
+        createdAt,
+        text,
+        goal,
+        topic,
+        updatedAt,
+        mutableMapOf(),
+    )
 
     /**
      * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or is
@@ -103,6 +115,12 @@ private constructor(
      */
     @JsonProperty("topic") @ExcludeMissing fun _topic(): JsonField<String> = topic
 
+    fun updatedAt(): OffsetDateTime = updatedAt.getRequired("updatedAt")
+
+    @JsonProperty("updatedAt")
+    @ExcludeMissing
+    fun _updatedAt(): JsonField<OffsetDateTime> = updatedAt
+
     @JsonAnySetter
     private fun putAdditionalProperty(key: String, value: JsonValue) {
         additionalProperties.put(key, value)
@@ -123,6 +141,7 @@ private constructor(
          * The following fields are required:
          * ```java
          * .id()
+         * .updatedAt()
          * .createdAt()
          * .text()
          * ```
@@ -138,6 +157,7 @@ private constructor(
         private var text: JsonField<String>? = null
         private var goal: JsonField<String> = JsonMissing.of()
         private var topic: JsonField<String> = JsonMissing.of()
+        private var updatedAt: JsonField<OffsetDateTime>? = null
         private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
         @JvmSynthetic
@@ -147,6 +167,7 @@ private constructor(
             text = draft.text
             goal = draft.goal
             topic = draft.topic
+            updatedAt = draft.updatedAt
             additionalProperties = draft.additionalProperties.toMutableMap()
         }
 
@@ -175,6 +196,10 @@ private constructor(
         /** Sets [Builder.topic] to an arbitrary JSON value. */
         fun topic(topic: JsonField<String>) = apply { this.topic = topic }
 
+        fun updatedAt(updatedAt: OffsetDateTime) = updatedAt(JsonField.of(updatedAt))
+
+        fun updatedAt(updatedAt: JsonField<OffsetDateTime>) = apply { this.updatedAt = updatedAt }
+
         fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
             this.additionalProperties.clear()
             putAllAdditionalProperties(additionalProperties)
@@ -202,6 +227,7 @@ private constructor(
          * The following fields are required:
          * ```java
          * .id()
+         * .updatedAt()
          * .createdAt()
          * .text()
          * ```
@@ -215,6 +241,7 @@ private constructor(
                 checkRequired("text", text),
                 goal,
                 topic,
+                checkRequired("updatedAt", updatedAt),
                 additionalProperties.toMutableMap(),
             )
     }
@@ -239,6 +266,7 @@ private constructor(
         text()
         goal()
         topic()
+        updatedAt()
         validated = true
     }
 
@@ -252,7 +280,8 @@ private constructor(
 
     @JvmSynthetic
     internal fun validity(): Int =
-        (if (id.asKnown().isPresent) 1 else 0) +
+        (if (updatedAt.asKnown().isPresent) 1 else 0) +
+            (if (id.asKnown().isPresent) 1 else 0) +
             (if (createdAt.asKnown().isPresent) 1 else 0) +
             (if (text.asKnown().isPresent) 1 else 0) +
             (if (goal.asKnown().isPresent) 1 else 0) +
@@ -269,15 +298,16 @@ private constructor(
             text == other.text &&
             goal == other.goal &&
             topic == other.topic &&
+            updatedAt == other.updatedAt &&
             additionalProperties == other.additionalProperties
     }
 
     private val hashCode: Int by lazy {
-        Objects.hash(id, createdAt, text, goal, topic, additionalProperties)
+        Objects.hash(id, createdAt, text, goal, topic, updatedAt, additionalProperties)
     }
 
     override fun hashCode(): Int = hashCode
 
     override fun toString() =
-        "Draft{id=$id, createdAt=$createdAt, text=$text, goal=$goal, topic=$topic, additionalProperties=$additionalProperties}"
+        "Draft{id=$id, createdAt=$createdAt, text=$text, goal=$goal, topic=$topic, updatedAt=$updatedAt, additionalProperties=$additionalProperties}"
 }

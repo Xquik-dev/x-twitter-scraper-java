@@ -134,6 +134,7 @@ internal class AccountConnectionAttemptRetrieveResponseTest {
         val requiresEmailCode =
             AccountConnectionAttemptRetrieveResponse.RequiresEmailCode.builder()
                 .id("xch_8vGd8Y9JvH6dV0xA")
+                .challengeId("xch_8vGd8Y9JvH6dV0xA")
                 .expiresAt(OffsetDateTime.parse("2026-05-08T12:10:00Z"))
                 .message("Enter the email verification code to continue.")
                 .username("elonmusk")
@@ -156,6 +157,7 @@ internal class AccountConnectionAttemptRetrieveResponseTest {
             AccountConnectionAttemptRetrieveResponse.ofRequiresEmailCode(
                 AccountConnectionAttemptRetrieveResponse.RequiresEmailCode.builder()
                     .id("xch_8vGd8Y9JvH6dV0xA")
+                    .challengeId("xch_8vGd8Y9JvH6dV0xA")
                     .expiresAt(OffsetDateTime.parse("2026-05-08T12:10:00Z"))
                     .message("Enter the email verification code to continue.")
                     .username("elonmusk")

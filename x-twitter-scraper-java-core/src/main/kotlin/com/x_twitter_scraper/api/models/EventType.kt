@@ -9,11 +9,9 @@ import com.x_twitter_scraper.api.core.Enum
 import com.x_twitter_scraper.api.core.JsonField
 import com.x_twitter_scraper.api.errors.XTwitterScraperInvalidDataException
 
-/**
- * Type of monitor event. Post monitors send the post types, and account & keyword monitors send the
- * others.
- */
-class EventType @JsonCreator private constructor(private val value: JsonField<String>) : Enum {
+/** Account, keyword and post monitor events. */
+open class EventType @JsonCreator protected constructor(private val value: JsonField<String>) :
+    Enum {
 
     /** Returns this class instance's raw value. */
     @com.fasterxml.jackson.annotation.JsonValue fun _value(): JsonField<String> = value
@@ -205,7 +203,7 @@ class EventType @JsonCreator private constructor(private val value: JsonField<St
      * Returns an enum member corresponding to this class instance's value, or [Value._UNKNOWN] if
      * the class was instantiated with an unknown value.
      */
-    fun value(): Value =
+    open fun value(): Value =
         when (this) {
             BROADCAST_STARTED -> Value.BROADCAST_STARTED
             FOLLOWER_ADDED -> Value.FOLLOWER_ADDED
@@ -256,7 +254,7 @@ class EventType @JsonCreator private constructor(private val value: JsonField<St
      * @throws XTwitterScraperInvalidDataException if this class instance's value is a not a known
      *   member.
      */
-    fun known(): Known =
+    open fun known(): Known =
         when (this) {
             BROADCAST_STARTED -> Known.BROADCAST_STARTED
             FOLLOWER_ADDED -> Known.FOLLOWER_ADDED
@@ -307,7 +305,7 @@ class EventType @JsonCreator private constructor(private val value: JsonField<St
      * @throws XTwitterScraperInvalidDataException if this class instance's value does not have the
      *   expected primitive type.
      */
-    fun asString(): String =
+    open fun asString(): String =
         _value().asString().orElseThrow {
             XTwitterScraperInvalidDataException("Value is not a String")
         }
@@ -339,7 +337,7 @@ class EventType @JsonCreator private constructor(private val value: JsonField<St
             false
         }
 
-    @JvmSynthetic internal fun validity(): Int = if (value() == Value._UNKNOWN) 0 else 1
+    @JvmSynthetic internal open fun validity(): Int = if (value() == Value._UNKNOWN) 0 else 1
 
     override fun equals(other: Any?): Boolean {
         if (this === other) {

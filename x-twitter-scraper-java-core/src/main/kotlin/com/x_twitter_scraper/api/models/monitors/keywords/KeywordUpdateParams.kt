@@ -19,6 +19,7 @@ import com.x_twitter_scraper.api.core.http.QueryParams
 import com.x_twitter_scraper.api.core.toImmutable
 import com.x_twitter_scraper.api.errors.XTwitterScraperInvalidDataException
 import com.x_twitter_scraper.api.models.EventType
+import com.x_twitter_scraper.api.models.KeywordEventType
 import java.util.Collections
 import java.util.Objects
 import java.util.Optional
@@ -50,7 +51,7 @@ private constructor(
      *
      * Unlike [eventTypes], this method doesn't throw if the JSON field has an unexpected type.
      */
-    fun _eventTypes(): JsonField<List<EventType>> = body._eventTypes()
+    fun _eventTypes(): JsonField<List<KeywordEventType>> = body._eventTypes()
 
     /**
      * Returns the raw JSON value of [isActive].
@@ -282,7 +283,7 @@ private constructor(
     class Body
     @JsonCreator(mode = JsonCreator.Mode.DISABLED)
     private constructor(
-        private val eventTypes: JsonField<List<EventType>>,
+        private val eventTypes: JsonField<List<KeywordEventType>>,
         private val isActive: JsonField<Boolean>,
         private val name: JsonField<String>,
         private val additionalProperties: MutableMap<String, JsonValue>,
@@ -292,7 +293,7 @@ private constructor(
         private constructor(
             @JsonProperty("eventTypes")
             @ExcludeMissing
-            eventTypes: JsonField<List<EventType>> = JsonMissing.of(),
+            eventTypes: JsonField<List<KeywordEventType>> = JsonMissing.of(),
             @JsonProperty("isActive")
             @ExcludeMissing
             isActive: JsonField<Boolean> = JsonMissing.of(),
@@ -309,7 +310,8 @@ private constructor(
          *
          * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
          */
-        fun eventTypes(): Optional<List<EventType>> = eventTypes.getOptional("eventTypes")
+        fun eventTypes(): Optional<List<EventType>> =
+            eventTypes.getOptional("eventTypes").map<List<EventType>> { it }
 
         /** @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type. */
         fun isActive(): Optional<Boolean> = isActive.getOptional("isActive")
@@ -324,7 +326,7 @@ private constructor(
          */
         @JsonProperty("eventTypes")
         @ExcludeMissing
-        fun _eventTypes(): JsonField<List<EventType>> = eventTypes
+        fun _eventTypes(): JsonField<List<KeywordEventType>> = eventTypes
 
         /**
          * Returns the raw JSON value of [isActive].
@@ -433,7 +435,9 @@ private constructor(
              */
             fun build(): Body =
                 Body(
-                    (eventTypes ?: JsonMissing.of()).map { it.toImmutable() },
+                    (eventTypes ?: JsonMissing.of()).map {
+                        it.map(KeywordEventType::forRequest).toImmutable()
+                    },
                     isActive,
                     name,
                     additionalProperties.toMutableMap(),
