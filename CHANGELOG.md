@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Set `pageBudgetMs(9000L)` on `TweetListTopParams.builder()` for a 9-second wait. Use `nextCursor()` to continue a partial page.
+
 - Listed drafts expose `updatedAt()`. Supply it when you build a `Draft`.
 - Account challenges expose `challengeId()`. Supply it when you build a challenge. A code submission can return another challenge. Failed attempts can include `retryAfterMs()`.
 - Keyword monitor requests accept the ten supported tweet events. Use `KeywordEventType` constants or the matching `EventType` values. Raw `_eventTypes()` fields now hold `KeywordEventType` values.

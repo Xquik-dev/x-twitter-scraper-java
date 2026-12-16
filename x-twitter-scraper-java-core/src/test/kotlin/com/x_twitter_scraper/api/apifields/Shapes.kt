@@ -202,11 +202,17 @@ private fun withoutParams(
 internal data class SpecOperation(
     val query: Obj,
     val nonBodyParams: List<String>,
+    val headers: List<String>,
     val body: Shape?,
     val response: Shape?,
 )
 
-internal data class SdkOperation(val query: Shape, val body: Shape?, val response: Shape?)
+internal data class SdkOperation(
+    val query: Shape,
+    val body: Shape?,
+    val response: Shape?,
+    val headers: Set<String> = emptySet(),
+)
 
 internal fun compareOperation(
     spec: SpecOperation,
@@ -221,6 +227,9 @@ internal fun compareOperation(
     if (sdkBody is Obj && sdkBody.props.isEmpty() && specBody == null) sdkBody = null
     val specResponse = spec.response?.let { canon(it) }
     val out = mutableListOf<Difference>()
+    for (name in spec.headers) {
+        if (name !in sdk.headers) out.add(Difference("request", "missing", "header.$name"))
+    }
     compareTree(specQuery, sdkQuery, "", "request", out)
     when {
         specBody != null && sdkBody != null -> compareTree(specBody, sdkBody, "", "request", out)
