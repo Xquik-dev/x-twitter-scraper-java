@@ -79,6 +79,23 @@ internal class FieldCheckTest {
     }
 
     @Test
+    fun reportsMissingRequestHeaders() {
+        val paths =
+            """"/api/v1/events/stream": {"get": {
+              "parameters": [
+                {"in":"header","name":"last-event-id","schema":{"type":"string"}},
+                {"in":"header","name":"X-Missing","schema":{"type":"integer"}},
+                {"in":"query","name":"lookBack","schema":{"type":"boolean"}},
+                {"in":"query","name":"include","schema":{"type":"string","enum":["post_metrics"]}}
+              ], "responses": {}
+            }}"""
+
+        assertThat(failure(paths))
+            .startsWith("GET /api/v1/events/stream request missing header.X-Missing")
+            .doesNotContain("header.last-event-id")
+    }
+
+    @Test
     fun comparesJsonUploadWithoutLongVideo() {
         assertThat(check(mediaUpload))
             .isEqualTo(
@@ -92,25 +109,18 @@ internal class FieldCheckTest {
         val path = spec.at("/paths/~1api~1v1~1x~1media")
         val operation = SpecShapes(spec).operation(path, path.get("post"), "application/json")
         val shapes = SdkShapes()
-        val (query, body) = shapes.params(UploadWithoutRequires::class.java, "url")
+        val unchecked = shapes.params(UploadWithoutRequires::class.java, "url")
 
         assertThat(
-                compareOperation(operation, SdkOperation(query, body, null), shapes.defs).map {
+                compareOperation(operation, unchecked, shapes.defs).map {
                     "${it.side} ${it.kind} ${it.path}"
                 }
             )
             .containsExactly("request extra is_long_video")
 
-        val (checkedQuery, checkedBody) = shapes.params(MediaUploadParams::class.java, "url")
+        val checked = shapes.params(MediaUploadParams::class.java, "url")
 
-        assertThat(
-                compareOperation(
-                    operation,
-                    SdkOperation(checkedQuery, checkedBody, null),
-                    shapes.defs,
-                )
-            )
-            .isEmpty()
+        assertThat(compareOperation(operation, checked, shapes.defs)).isEmpty()
     }
 
     @Test
@@ -287,8 +297,8 @@ internal class FieldCheckTest {
 
     @Test
     fun readsQueryWireNamesAndRequiredParamsFromParamsClasses() {
-        val query = SdkShapes().params(TweetSearchParams::class.java).first as Obj
-        val places = SdkShapes().params(XSearchPlacesParams::class.java).first as Obj
+        val query = SdkShapes().params(TweetSearchParams::class.java).query as Obj
+        val places = SdkShapes().params(XSearchPlacesParams::class.java).query as Obj
 
         assertThat(query.props).containsKeys("q", "queryType", "fields", "omit", "sinceTime")
         assertThat(query.props.getValue("q").required).isFalse()
@@ -299,7 +309,7 @@ internal class FieldCheckTest {
     @Test
     fun readsEnumValuesUnionsAndNullableFields() {
         val shapes = SdkShapes()
-        val spaces = shapes.params(SpaceSearchParams::class.java).first as Obj
+        val spaces = shapes.params(SpaceSearchParams::class.java).query as Obj
         val trends = canon(shapes.type(TrendListResponse::class.java), shapes.defs) as Obj
         val search = canon(shapes.type(TweetSearchResponse::class.java), shapes.defs) as Obj
         val trend = (trends.props.getValue("trends").shape as Many).items as Obj
@@ -315,8 +325,8 @@ internal class FieldCheckTest {
     @Test
     fun readsJsonAndMultipartBodies() {
         val shapes = SdkShapes()
-        val draft = shapes.params(DraftCreateParams::class.java).second!!
-        val avatar = shapes.params(ProfileUpdateAvatarParams::class.java).second!!
+        val draft = shapes.params(DraftCreateParams::class.java).body!!
+        val avatar = shapes.params(ProfileUpdateAvatarParams::class.java).body!!
         val balance =
             canon(shapes.type(CreditRetrieveBalanceResponse::class.java), shapes.defs) as Obj
 

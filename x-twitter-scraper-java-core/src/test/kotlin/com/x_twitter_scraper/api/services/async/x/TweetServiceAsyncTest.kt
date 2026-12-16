@@ -576,6 +576,7 @@ internal class TweetServiceAsyncTest {
         val paginatedTweetsFuture =
             tweetServiceAsync.listTop(
                 TweetListTopParams.builder()
+                    .pageBudgetMs(9000L)
                     .country("US")
                     .cursor("cursor")
                     .fields("id,text,author.username")

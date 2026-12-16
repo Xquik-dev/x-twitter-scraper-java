@@ -247,9 +247,6 @@ internal class SdkShapes {
             .toSet()
     }
 
-    fun params(cls: Class<*>, input: String? = null): Pair<Shape, Shape?> =
-        query(cls) to body(cls, input)
-
     fun newParams(cls: Class<*>, input: String? = null): SdkParams {
         val params = requiredParams(cls, input)
         val requires = linkedMapOf<String, String>()
@@ -298,10 +295,12 @@ internal class SdkShapes {
         return SdkParams(builder, required, inputs.toList())
     }
 
-    private fun query(cls: Class<*>): Shape {
+    fun params(cls: Class<*>, input: String? = null, response: Shape? = null): SdkOperation {
         val (builder, required) = newParams(cls)
         val base = builder.javaClass.getMethod("build").invoke(builder) as Params
         val baseQuery = queryMap(base)
+        val headers = sortedSetOf(String.CASE_INSENSITIVE_ORDER)
+        headers.addAll(base._headers().names())
         val props = linkedMapOf<String, Prop>()
         for (getter in cls.declaredMethods) {
             if (
@@ -331,7 +330,9 @@ internal class SdkShapes {
                 } ?: continue
             val changed = base.javaClass.getMethod("toBuilder").invoke(base)
             setter.first.invoke(changed, setter.second)
-            val after = queryMap(changed.javaClass.getMethod("build").invoke(changed) as Params)
+            val params = changed.javaClass.getMethod("build").invoke(changed) as Params
+            headers.addAll(params._headers().names())
+            val after = queryMap(params)
             val keys = (after.keys + baseQuery.keys).filter { after[it] != baseQuery[it] }
             if (keys.isEmpty()) continue
             if (keys.size > 1)
@@ -339,7 +340,7 @@ internal class SdkShapes {
             props[keys.single()] =
                 Prop(getter.name in required, null, type(unwrapOptional(getter.genericReturnType)))
         }
-        return Obj(props)
+        return SdkOperation(Obj(props), body(cls, input), response, headers)
     }
 
     private fun currentValue(getter: Method, params: Any): Any? =

@@ -22,6 +22,7 @@ import kotlin.jvm.optionals.getOrNull
  */
 class TweetListTopParams
 private constructor(
+    private val pageBudgetMs: Long?,
     private val country: String?,
     private val cursor: String?,
     private val fields: String?,
@@ -33,6 +34,9 @@ private constructor(
     private val additionalHeaders: Headers,
     private val additionalQueryParams: QueryParams,
 ) : Params {
+
+    /** How long your client can wait for the page, in milliseconds. */
+    fun pageBudgetMs(): Optional<Long> = Optional.ofNullable(pageBudgetMs)
 
     /**
      * Only tweets from 1 country, as a 2- or 3-letter ISO 3166 code, such as US or USA. Send
@@ -101,6 +105,7 @@ private constructor(
     /** A builder for [TweetListTopParams]. */
     class Builder internal constructor() {
 
+        private var pageBudgetMs: Long? = null
         private var country: String? = null
         private var cursor: String? = null
         private var fields: String? = null
@@ -114,6 +119,7 @@ private constructor(
 
         @JvmSynthetic
         internal fun from(tweetListTopParams: TweetListTopParams) = apply {
+            pageBudgetMs = tweetListTopParams.pageBudgetMs
             country = tweetListTopParams.country
             cursor = tweetListTopParams.cursor
             fields = tweetListTopParams.fields
@@ -125,6 +131,16 @@ private constructor(
             additionalHeaders = tweetListTopParams.additionalHeaders.toBuilder()
             additionalQueryParams = tweetListTopParams.additionalQueryParams.toBuilder()
         }
+
+        /**
+         * Set the time your client can wait for the page, in milliseconds. The API can return a
+         * partial page with a cursor. A value below 3000 requests an immediate answer.
+         */
+        fun pageBudgetMs(pageBudgetMs: Long?) = apply { this.pageBudgetMs = pageBudgetMs }
+
+        fun pageBudgetMs(pageBudgetMs: Long) = pageBudgetMs(pageBudgetMs as Long?)
+
+        fun pageBudgetMs(pageBudgetMs: Optional<Long>) = pageBudgetMs(pageBudgetMs.getOrNull())
 
         /**
          * Only tweets from 1 country, as a 2- or 3-letter ISO 3166 code, such as US or USA. Send
@@ -307,6 +323,7 @@ private constructor(
          */
         fun build(): TweetListTopParams =
             TweetListTopParams(
+                pageBudgetMs,
                 country,
                 cursor,
                 fields,
@@ -320,7 +337,13 @@ private constructor(
             )
     }
 
-    override fun _headers(): Headers = additionalHeaders
+    override fun _headers(): Headers =
+        Headers.builder()
+            .apply {
+                pageBudgetMs?.let { put("X-Xquik-Page-Budget-Ms", it.toString()) }
+                replaceAll(additionalHeaders)
+            }
+            .build()
 
     override fun _queryParams(): QueryParams =
         QueryParams.builder()
@@ -601,6 +624,7 @@ private constructor(
         }
 
         return other is TweetListTopParams &&
+            pageBudgetMs == other.pageBudgetMs &&
             country == other.country &&
             cursor == other.cursor &&
             fields == other.fields &&
@@ -615,6 +639,7 @@ private constructor(
 
     override fun hashCode(): Int =
         Objects.hash(
+            pageBudgetMs,
             country,
             cursor,
             fields,
@@ -628,5 +653,5 @@ private constructor(
         )
 
     override fun toString() =
-        "TweetListTopParams{country=$country, cursor=$cursor, fields=$fields, language=$language, metric=$metric, omit=$omit, pageSize=$pageSize, window=$window, additionalHeaders=$additionalHeaders, additionalQueryParams=$additionalQueryParams}"
+        "TweetListTopParams{pageBudgetMs=$pageBudgetMs, country=$country, cursor=$cursor, fields=$fields, language=$language, metric=$metric, omit=$omit, pageSize=$pageSize, window=$window, additionalHeaders=$additionalHeaders, additionalQueryParams=$additionalQueryParams}"
 }

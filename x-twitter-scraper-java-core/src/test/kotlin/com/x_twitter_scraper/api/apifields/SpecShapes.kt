@@ -168,6 +168,7 @@ internal class SpecShapes(private val spec: JsonNode) {
         }
         val query = linkedMapOf<String, Prop>()
         val nonBodyParams = mutableListOf<String>()
+        val headers = mutableListOf<String>()
         for (param in params.values) {
             val name = param.path("name").asText()
             when (param.path("in").asText()) {
@@ -178,8 +179,11 @@ internal class SpecShapes(private val spec: JsonNode) {
                             null,
                             shape(param.get("schema")).first,
                         )
-                "path",
-                "header" -> nonBodyParams.add(name)
+                "path" -> nonBodyParams.add(name)
+                "header" -> {
+                    headers.add(name)
+                    nonBodyParams.add(name)
+                }
             }
         }
         val requestBody =
@@ -203,7 +207,7 @@ internal class SpecShapes(private val spec: JsonNode) {
                     }
                 }
                 .map { shape(it).first }
-        return SpecOperation(Obj(query), nonBodyParams, one(bodies), one(responses))
+        return SpecOperation(Obj(query), nonBodyParams, headers, one(bodies), one(responses))
     }
 
     private fun one(shapes: List<Shape>): Shape? =
