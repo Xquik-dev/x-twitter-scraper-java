@@ -305,7 +305,7 @@ open class EventType @JsonCreator protected constructor(private val value: JsonF
      * @throws XTwitterScraperInvalidDataException if this class instance's value does not have the
      *   expected primitive type.
      */
-    fun asString(): String =
+    open fun asString(): String =
         _value().asString().orElseThrow {
             XTwitterScraperInvalidDataException("Value is not a String")
         }
@@ -337,7 +337,7 @@ open class EventType @JsonCreator protected constructor(private val value: JsonF
             false
         }
 
-    @JvmSynthetic internal fun validity(): Int = if (value() == Value._UNKNOWN) 0 else 1
+    @JvmSynthetic internal open fun validity(): Int = if (value() == Value._UNKNOWN) 0 else 1
 
     override fun equals(other: Any?): Boolean {
         if (this === other) {

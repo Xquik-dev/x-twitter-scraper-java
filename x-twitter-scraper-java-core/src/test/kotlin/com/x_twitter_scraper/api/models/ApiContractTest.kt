@@ -124,7 +124,12 @@ internal class ApiContractTest {
         assertThat(details.nextStep()).contains("Use cursor")
         assertThat(error.parameter()).contains("after")
         assertThat(error.required().get()).containsExactly("source", "target")
-        assertThat(error.requiredPermission()).contains("connectsXAccounts")
+        assertThat(error.requiredPermission())
+            .contains(Error.RequiredPermission.CONNECTS_X_ACCOUNTS)
+        val later =
+            error.toBuilder().requiredPermission(Error.RequiredPermission.of("future")).build()
+        assertThat(later.requiredPermission().get().asString()).isEqualTo("future")
+        assertThat(later.isValid()).isFalse()
         assertThat(error.skipped().get().single().entry()).contains("x.com/example")
         assertThat(error.skipped().get().single().reason()).contains("Profile URL")
         assertThat(mapper.readTree(mapper.writeValueAsString(error.toBuilder().build())))

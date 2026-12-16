@@ -45,6 +45,10 @@ class KeywordEventType @JsonCreator private constructor(value: JsonField<String>
             from(event).also { it.validate() }
     }
 
+    @JvmSynthetic internal override fun validity(): Int = if (this in supported) 1 else 0
+
+    override fun asString(): String = super.asString()
+
     override fun value(): Value = if (this in supported) super.value() else Value._UNKNOWN
 
     override fun known(): Known {

@@ -51,7 +51,7 @@ private constructor(
     private val fieldErrors: JsonField<List<FieldError>>,
     private val parameter: JsonField<String>,
     private val required: JsonField<List<String>>,
-    private val requiredPermission: JsonField<String>,
+    private val requiredPermission: JsonField<RequiredPermission>,
     private val skipped: JsonField<List<PaginatedTweets.Skipped>>,
     private val additionalProperties: MutableMap<String, JsonValue>,
 ) {
@@ -81,7 +81,7 @@ private constructor(
         required: JsonField<List<String>> = JsonMissing.of(),
         @JsonProperty("requiredPermission")
         @ExcludeMissing
-        requiredPermission: JsonField<String> = JsonMissing.of(),
+        requiredPermission: JsonField<RequiredPermission> = JsonMissing.of(),
         @JsonProperty("skipped")
         @ExcludeMissing
         skipped: JsonField<List<PaginatedTweets.Skipped>> = JsonMissing.of(),
@@ -246,12 +246,12 @@ private constructor(
 
     @JsonProperty("required") @ExcludeMissing fun _required(): JsonField<List<String>> = required
 
-    fun requiredPermission(): Optional<String> =
+    fun requiredPermission(): Optional<RequiredPermission> =
         requiredPermission.getOptional("requiredPermission")
 
     @JsonProperty("requiredPermission")
     @ExcludeMissing
-    fun _requiredPermission(): JsonField<String> = requiredPermission
+    fun _requiredPermission(): JsonField<RequiredPermission> = requiredPermission
 
     fun skipped(): Optional<List<PaginatedTweets.Skipped>> = skipped.getOptional("skipped")
 
@@ -298,7 +298,7 @@ private constructor(
         private var fieldErrors: JsonField<MutableList<FieldError>>? = null
         private var parameter: JsonField<String> = JsonMissing.of()
         private var required: JsonField<List<String>> = JsonMissing.of()
-        private var requiredPermission: JsonField<String> = JsonMissing.of()
+        private var requiredPermission: JsonField<RequiredPermission> = JsonMissing.of()
         private var skipped: JsonField<List<PaginatedTweets.Skipped>> = JsonMissing.of()
         private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
@@ -450,10 +450,10 @@ private constructor(
             this.required = required.map { it.toImmutable() }
         }
 
-        fun requiredPermission(requiredPermission: String) =
+        fun requiredPermission(requiredPermission: RequiredPermission) =
             requiredPermission(JsonField.of(requiredPermission))
 
-        fun requiredPermission(requiredPermission: JsonField<String>) = apply {
+        fun requiredPermission(requiredPermission: JsonField<RequiredPermission>) = apply {
             this.requiredPermission = requiredPermission
         }
 
@@ -539,10 +539,7 @@ private constructor(
         fieldErrors().ifPresent { it.forEach { it.validate() } }
         parameter()
         required()
-        requiredPermission().ifPresent {
-            if (it != "connectsXAccounts")
-                throw XTwitterScraperInvalidDataException("Unknown permission $it")
-        }
+        requiredPermission().ifPresent { it.validate() }
         skipped().ifPresent { it.forEach { it.validate() } }
         validated = true
     }
@@ -557,8 +554,8 @@ private constructor(
 
     @JvmSynthetic
     internal fun validity(): Int =
-        (if (skipped.asKnown().isPresent) 1 else 0) +
-            (if (requiredPermission.asKnown().isPresent) 1 else 0) +
+        (skipped.asKnown().getOrNull()?.sumOf { it.validity() } ?: 0) +
+            (requiredPermission.asKnown().getOrNull()?.validity() ?: 0) +
             (if (required.asKnown().isPresent) 1 else 0) +
             (if (parameter.asKnown().isPresent) 1 else 0) +
             (error.asKnown().getOrNull()?.validity() ?: 0) +
@@ -3905,6 +3902,51 @@ private constructor(
 
         override fun toString() =
             "FieldError{code=$code, field=$field, message=$message, path=$path, suggestion=$suggestion, additionalProperties=$additionalProperties}"
+    }
+
+    class RequiredPermission
+    @JsonCreator
+    private constructor(private val value: JsonField<String>) : Enum {
+        @com.fasterxml.jackson.annotation.JsonValue fun _value(): JsonField<String> = value
+
+        companion object {
+            @JvmField val CONNECTS_X_ACCOUNTS = of("connectsXAccounts")
+
+            @JvmStatic fun of(value: String) = RequiredPermission(JsonField.of(value))
+        }
+
+        enum class Known {
+            CONNECTS_X_ACCOUNTS
+        }
+
+        enum class Value {
+            CONNECTS_X_ACCOUNTS,
+            _UNKNOWN,
+        }
+
+        fun value(): Value =
+            if (this == CONNECTS_X_ACCOUNTS) Value.CONNECTS_X_ACCOUNTS else Value._UNKNOWN
+
+        fun known(): Known =
+            if (this == CONNECTS_X_ACCOUNTS) Known.CONNECTS_X_ACCOUNTS
+            else throw XTwitterScraperInvalidDataException("Unknown permission $value")
+
+        fun asString(): String =
+            _value().asString().orElseThrow {
+                XTwitterScraperInvalidDataException("Value is not a String")
+            }
+
+        fun validate(): RequiredPermission = apply { known() }
+
+        fun isValid(): Boolean = value() != Value._UNKNOWN
+
+        @JvmSynthetic internal fun validity(): Int = if (isValid()) 1 else 0
+
+        override fun equals(other: Any?) = other is RequiredPermission && value == other.value
+
+        override fun hashCode() = value.hashCode()
+
+        override fun toString() = value.toString()
     }
 
     /** With insufficient_scope, the scope the API key needs for this route. */
