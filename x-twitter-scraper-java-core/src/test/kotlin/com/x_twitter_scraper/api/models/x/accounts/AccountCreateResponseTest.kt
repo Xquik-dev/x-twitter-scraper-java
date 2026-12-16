@@ -102,6 +102,7 @@ internal class AccountCreateResponseTest {
         val xAccountConnectionChallenge =
             AccountCreateResponse.XAccountConnectionChallenge.builder()
                 .id("xch_8vGd8Y9JvH6dV0xA")
+                .challengeId("xch_8vGd8Y9JvH6dV0xA")
                 .expiresAt(OffsetDateTime.parse("2026-05-08T12:10:00Z"))
                 .message("Enter the email verification code to continue.")
                 .username("elonmusk")
@@ -123,6 +124,7 @@ internal class AccountCreateResponseTest {
             AccountCreateResponse.ofXAccountConnectionChallenge(
                 AccountCreateResponse.XAccountConnectionChallenge.builder()
                     .id("xch_8vGd8Y9JvH6dV0xA")
+                    .challengeId("xch_8vGd8Y9JvH6dV0xA")
                     .expiresAt(OffsetDateTime.parse("2026-05-08T12:10:00Z"))
                     .message("Enter the email verification code to continue.")
                     .username("elonmusk")
