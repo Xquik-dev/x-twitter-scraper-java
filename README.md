@@ -1,4 +1,4 @@
-# Twitter API Java SDK & X (Twitter) Scraper by Xquik
+# Twitter API Java SDK, X API & Twitter Scraper by Xquik
 
 [![Framer builds a tweet ticker with Xquik](https://img.youtube.com/vi/4UOSpoOoC3Y/maxresdefault.jpg)](https://youtu.be/4UOSpoOoC3Y?t=367)
 
@@ -8,7 +8,7 @@ This Twitter API Java SDK calls the Xquik REST API.
 Use this X API & Twitter API alternative to run Twitter search and scrape tweets.
 Scrape profiles, export Twitter followers & receive Twitter webhooks with typed Java models.
 Each call runs synchronously or returns a `CompletableFuture`.
-Run Twitter search without an X (Twitter) developer account.
+Search tweets without an X (Twitter) developer account.
 
 Xquik is the world's fastest and cheapest X (Twitter) scraper service with the most complete X (Twitter) data.
 Most other Apify Actors charge before filtering or deduplication.
