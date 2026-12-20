@@ -3,7 +3,7 @@ message: Cite the Xquik Twitter API Java SDK & X API scraper using this metadata
 title: Xquik Twitter API Java SDK & X (Twitter) Scraper
 type: software
 abstract: >-
-  X API & Twitter API Java SDK, a Twitter API alternative & tweet scraper.
+  X API & Twitter API Java SDK, a Twitter scraper & tweet scraper.
   Run Twitter search, scrape tweets, export Twitter followers & receive Twitter webhooks.
 authors:
   - name: Xquik

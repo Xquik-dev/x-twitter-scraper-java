@@ -10,8 +10,7 @@ Scrape profiles, export Twitter followers & receive Twitter webhooks with typed 
 Each call runs synchronously or returns a `CompletableFuture`.
 Run Twitter search without an X (Twitter) developer account.
 
-Xquik is the world's fastest & cheapest X (Twitter) scraper service.
-It returns the most complete X (Twitter) data.
+Xquik is the world's fastest and cheapest X (Twitter) scraper service with the most complete X (Twitter) data.
 Most other Apify Actors charge before filtering or deduplication.
 Xquik charges only for delivered, unique, filter-matching results and never pads rows.
 Xquik is independent and not affiliated with X Corp.
