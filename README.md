@@ -1,13 +1,14 @@
-# X (Twitter) API Java SDK & Scraper by Xquik
+# Twitter API Java SDK & X (Twitter) Scraper by Xquik
 
 [![Framer builds a tweet ticker with Xquik](https://img.youtube.com/vi/4UOSpoOoC3Y/maxresdefault.jpg)](https://youtu.be/4UOSpoOoC3Y?t=367)
 
 [Watch Framer build a tweet ticker with Xquik, from 6:07](https://youtu.be/4UOSpoOoC3Y?t=367).
-This Java SDK calls the Xquik API.
+This Twitter API Java SDK calls the Xquik REST API.
 
-Search tweets, scrape profiles & export followers with this X (Twitter) API Java SDK.
-Each call runs synchronously or returns a `CompletableFuture` with typed Java models.
-Public reads need no X (Twitter) developer account.
+Use this X API & Twitter API alternative to run Twitter search and scrape tweets.
+Scrape profiles, export Twitter followers & receive Twitter webhooks with typed Java models.
+Each call runs synchronously or returns a `CompletableFuture`.
+Run Twitter search without an X (Twitter) developer account.
 
 Xquik is the world's fastest & cheapest X (Twitter) scraper service.
 It returns the most complete X (Twitter) data.
@@ -21,7 +22,7 @@ The Xquik REST API read 45 tweets per second on 2026-10-15. That cost $0.15 per 
 
 <!-- trust:win:end -->
 
-## Install the X (Twitter) API Java SDK
+## Install the Twitter API Java SDK
 
 Add the Gradle dependency from [Maven Central](https://central.sonatype.com/artifact/com.xquik.api/x-twitter-scraper-java).
 
@@ -65,7 +66,7 @@ With Maven, import the same BOM in `dependencyManagement`.
 </dependencyManagement>
 ```
 
-## Scrape tweets with the X (Twitter) Java client
+## Scrape tweets with the Twitter API Java client
 
 Set `X_TWITTER_SCRAPER_API_KEY`, then run this search.
 
@@ -144,23 +145,23 @@ The client reads these settings.
 
 System properties override environment variables.
 
-## Java client or REST
+## Java Twitter API client or REST
 
-This Maven Central package calls the documented Xquik X (Twitter) REST API.
-It does not call or emulate the official X (Twitter) API.
-Use this Java SDK for typed models, builders & automatic retries.
+This Maven Central tweet scraper calls the documented Xquik Twitter scraper API.
+It is an independent X API alternative, not the official X API.
+Use this Twitter API Java SDK for typed models, builders & automatic retries.
 Run blocking calls or call `client.async()` for `CompletableFuture` pipelines.
 Call the REST API directly when a Maven dependency does not fit.
 
-## Common X (Twitter) tasks
+## Common Twitter search, scraper & X API tasks
 
 | Task | REST route | Java service |
 | --- | --- | --- |
-| Run an advanced X (Twitter) tweet search | `GET /x/tweets/search` | `client.x().tweets()` |
+| Run an advanced Twitter search | `GET /x/tweets/search` | `client.x().tweets()` |
 | Retrieve tweets, threads, replies, or quotes | `GET /x/tweets/{id}`, `GET /x/tweets/{id}/thread` | `client.x().tweets()` |
 | Search X (Twitter) users | `GET /x/users/search` | `client.x().users()` |
-| Scrape an X (Twitter) profile timeline | `GET /x/users/{id}/tweets` | `client.x().users()` |
-| Export X (Twitter) followers | `GET /x/users/{id}/followers` | `client.x().users()` |
+| Scrape Twitter profile timelines | `GET /x/users/{id}/tweets` | `client.x().users()` |
+| Scrape & export Twitter followers | `GET /x/users/{id}/followers` | `client.x().users()` |
 | Export X (Twitter) following accounts | `GET /x/users/{id}/following` | `client.x().users()` |
 | Collect verified followers | `GET /x/users/{id}/verified-followers` | `client.x().users()` |
 | Collect mentions, likes, replies, or media | `GET /x/users/{id}/mentions`, `GET /x/users/{id}/likes` | `client.x().users()` |
@@ -170,9 +171,9 @@ Call the REST API directly when a Maven dependency does not fit.
 | Read bookmarks and bookmark folders | `GET /x/bookmarks`, `GET /x/bookmarks/folders` | `client.x().bookmarks()` |
 | Read notifications or direct messages | `GET /x/notifications`, `GET /x/dm/{userId}/history` | `client.x()`, `client.x().dm()` |
 | Discover X (Twitter) trends | `GET /x/trends` | `client.x().getTrends()` |
-| Export large X (Twitter) datasets | `POST /extractions` | `client.extractions()` |
-| Monitor tweet keywords or accounts | `POST /monitors/keywords`, `POST /monitors` | `client.monitors()` |
-| Receive signed event deliveries | `POST /webhooks` | `client.webhooks()` |
+| Export Twitter data at scale | `POST /extractions` | `client.extractions()` |
+| Run a Twitter monitor for keywords or accounts | `POST /monitors/keywords`, `POST /monitors` | `client.monitors()` |
+| Receive signed Twitter webhook deliveries | `POST /webhooks` | `client.webhooks()` |
 | Post, like, retweet, or follow | `POST /x/tweets`, `POST /x/users/{id}/follow` | `client.x().tweets()`, `client.x().users()` |
 | Send media or update a profile | `POST /x/media`, `PATCH /x/profile` | `client.x().media()`, `client.x().profile()` |
 | Manage connected X (Twitter) accounts | `GET /x/accounts`, `POST /x/accounts` | `client.x().accounts()` |
@@ -327,12 +328,18 @@ Confirm the fingerprint `6965 E561 C0AC EE32 060A B961 D203 7E41 57E6 2A59`.
 
 ### Do I need an X (Twitter) developer account?
 
-No. Public reads need only an Xquik API key.
-Private reads & X account actions need a connected X account.
+No. Run Twitter search and scrape tweets with only an Xquik API key.
+Private reads & X account actions need a connected X (Twitter) account.
 
-### Is this the official X (Twitter) API?
+### Is this the official X API or a Twitter API alternative?
 
-No. Xquik runs its own X (Twitter) REST API. This Java SDK calls that API, not the official X API.
+Xquik is an independent [X API alternative](https://docs.xquik.com/alternatives/x-api) and Twitter scraper API.
+This Twitter API Java SDK calls the Xquik REST API, not X Corp.
+
+### How does X API & Twitter API pricing work?
+
+Xquik bills $0.00015 per delivered tweet, profile, or follower on pay-as-you-go credits.
+Read the [X (Twitter) API pricing guide](https://docs.xquik.com/guides/billing) for plans and rates.
 
 ## More Xquik tools
 
