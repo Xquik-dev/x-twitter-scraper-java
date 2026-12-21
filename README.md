@@ -7,7 +7,7 @@ This Twitter API Java SDK calls the Xquik X (Twitter) REST API.
 
 Use this X API & X (Twitter) API alternative for Twitter search.
 Scrape tweets, monitor X (Twitter) account activity & export Twitter followers.
-Receive Twitter webhooks with typed Java models.
+Search tweets & receive Twitter webhooks with typed Java models.
 Each call runs synchronously or returns a `CompletableFuture`.
 Public reads need no X (Twitter) developer account or connected X account.
 
