@@ -1,10 +1,11 @@
 cff-version: 1.2.0
-message: Cite the Xquik Twitter API Java SDK & X API scraper using this metadata.
-title: Xquik Twitter API Java SDK & X (Twitter) Scraper
+message: Cite the Xquik X (Twitter) API Java SDK using this metadata.
+title: Xquik X (Twitter) API Java SDK & Twitter Scraper
 type: software
 abstract: >-
-  X API & Twitter API Java SDK, a Twitter scraper & tweet scraper.
-  Run Twitter search, scrape tweets, export Twitter followers & receive Twitter webhooks.
+  X (Twitter) API Java SDK, X (Twitter) data API client & Twitter scraper for
+  Xquik. Run Twitter search, scrape tweets, export Twitter followers & receive
+  Twitter webhooks.
 authors:
   - name: Xquik
     website: https://xquik.com
@@ -13,10 +14,12 @@ repository-code: https://github.com/Xquik-dev/x-twitter-scraper-java
 license: Apache-2.0
 keywords:
   - Xquik
+  - X API
+  - X (Twitter) data API
   - Twitter API Java
   - Twitter Java
   - scrape tweets
   - Twitter scraper
-  - X API
   - Java SDK
+  - Twitter automation
   - webhooks
