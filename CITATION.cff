@@ -3,9 +3,10 @@ message: Cite the Xquik X (Twitter) API Java SDK using this metadata.
 title: Xquik X (Twitter) API Java SDK & Twitter Scraper
 type: software
 abstract: >-
-  X (Twitter) API Java SDK, X (Twitter) data API client & Twitter scraper for
-  Xquik. Run Twitter search, scrape tweets, export Twitter followers & receive
-  Twitter webhooks.
+  Cheapest X (Twitter) API Java SDK, X (Twitter) data API client & Twitter
+  scraper for Xquik from USD 0.00015 per result. Replace Twitter4J or
+  TwitterAPI.io to run Twitter search, scrape tweets, export Twitter followers
+  & receive Twitter webhooks.
 authors:
   - name: Xquik
     website: https://xquik.com
@@ -18,8 +19,12 @@ keywords:
   - X (Twitter) data API
   - Twitter API Java
   - Twitter Java
+  - Twitter4J alternative
+  - TwitterAPI.io alternative
   - scrape tweets
   - Twitter scraper
   - Java SDK
+  - Twitter MCP
+  - Guest Wallets
   - Twitter automation
   - webhooks
