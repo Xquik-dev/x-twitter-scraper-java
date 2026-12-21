@@ -25,10 +25,7 @@ private constructor(
 
     fun userId(): Optional<String> = Optional.ofNullable(userId)
 
-    /**
-     * X handle (without the `@` prefix) of the connected X account used to read the conversation.
-     * The account must be a participant in the conversation.
-     */
+    /** X handle (without `@`) of your connected X account in this conversation. */
     fun account(): String = account
 
     /** Pagination cursor for DM history */
@@ -83,10 +80,7 @@ private constructor(
         /** Alias for calling [Builder.userId] with `userId.orElse(null)`. */
         fun userId(userId: Optional<String>) = userId(userId.getOrNull())
 
-        /**
-         * X handle (without the `@` prefix) of the connected X account used to read the
-         * conversation. The account must be a participant in the conversation.
-         */
+        /** X handle (without `@`) of your connected X account in this conversation. */
         fun account(account: String) = apply { this.account = account }
 
         /** Pagination cursor for DM history */

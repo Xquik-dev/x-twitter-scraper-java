@@ -7,13 +7,14 @@ This Twitter API Java SDK calls the Xquik X (Twitter) REST API.
 It is a typed Java client for the Xquik X (Twitter) data API.
 
 Use this X API & X (Twitter) API alternative for Twitter search.
-Scrape tweets, monitor X (Twitter) account activity & export Twitter followers.
+Scrape tweets and posts, monitor X (Twitter) account activity & export Twitter followers.
 Search tweets & receive Twitter webhooks with typed Java models.
 Each call runs synchronously or returns a `CompletableFuture`.
 
 Xquik is the cheapest X (Twitter) API and Twitter scraper service per unique, delivered, filter-matching result.
-Pay-as-you-go (PAYG) top-ups cost USD 0.00015 per result (USD 0.15 per 1,000), and Business plans drop that rate to USD 0.000119 (USD 0.119 per 1,000).
+Pay-as-you-go (PAYG) top-ups cost USD 0.00015 per result (USD 0.15 per 1,000), and Business plans drop that rate to USD 0.000119 per result (USD 0.119 per 1,000).
 Empty searches, failed calls, retries, duplicates, and filtered-out rows cost 0 credits.
+Xquik offers no free tier on xquik.com or on marketplaces such as Apify Store and RapidAPI.
 Public reads and search run on Xquik's own infrastructure with no X (Twitter) developer account, no cookies, and no connected X account.
 Connected X accounts serve only posting and write actions.
 
@@ -169,7 +170,7 @@ Generate a cryptographically random UUID v4 `Idempotency-Key` with `uuidgen` bef
 
 ```sh
 idempotency_key=$(uuidgen | tr '[:upper:]' '[:lower:]')
-curl -sS -X POST https://xquik.com/api/v1/guest-wallets \
+curl -fsS -X POST https://xquik.com/api/v1/guest-wallets \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: $idempotency_key" \
   -d '{"amount_minor": 1000, "currency": "usd"}'
@@ -246,7 +247,7 @@ Follow the [MPP quickstart](https://docs.xquik.com/mpp/quickstart) for Tempo USD
 Use this Java REST SDK in application code, and connect AI agents to the remote X (Twitter) MCP server at `https://xquik.com/mcp` over Streamable HTTP.
 Code Mode exposes 4 tools (`docs`, `search`, `execute`, and `whoami`) to keep agent context small.
 
-For Claude Code, add this configuration to `.mcp.json`.
+For Claude Code, add this configuration to `.mcp.json`, then run `/mcp` inside Claude Code to authenticate with OAuth 2.1.
 
 ```json
 {
@@ -270,6 +271,7 @@ Follow the [MCP guide](https://docs.xquik.com/mcp/overview) for Cursor and Winds
 Use `https://xquik.com/mcp?app=claude` for Claude OAuth 2.1, `https://xquik.com/mcp?app=chatgpt` for ChatGPT OAuth 2.1, and `https://docs.xquik.com/mcp` for public docs search.
 Browse the full index at [Xquik llms.txt](https://xquik.com/llms.txt) and [docs llms.txt](https://docs.xquik.com/llms.txt).
 AI agents can file bugs or feature requests through MCP or `client.support().tickets().create()` (`POST /api/v1/support/tickets`).
+See [Create a support ticket](#create-a-support-ticket).
 
 <!-- trust:start -->
 
@@ -511,22 +513,22 @@ Hosted Apify Actors require a paid Apify plan.
 
 | Plan or option | Price | Included credits | Effective rate per 1,000 results | Rollover |
 | --- | --- | --- | --- | --- |
-| Pay-as-you-go top-up | From USD 10 | 66,666 credits per USD 10 | USD 0.15 (USD 0.00015 per credit) | Credits never expire |
-| Starter | USD 20 per month | 140,000 credits | USD 0.143 | Unused credits carry over |
-| Pro | USD 99 per month | 770,000 credits | USD 0.129 | Unused credits carry over |
-| Business | USD 199 per month | 1,670,000 credits (1.67M) | USD 0.119 (up to 20% off PAYG) | Unused credits carry over |
+| Pay-as-you-go top-up | From USD 10 | 66,666 credits per USD 10 | USD 0.15 (USD 0.00015 per result) | Credits never expire |
+| Starter | USD 20 per month | 140,000 credits | USD 0.143 (USD 0.000143 per result) | Unused credits carry over |
+| Pro | USD 99 per month | 770,000 credits | USD 0.129 (USD 0.000129 per result) | Unused credits carry over |
+| Business | USD 199 per month | 1,670,000 credits (1.67M) | USD 0.119 (USD 0.000119 per result, up to 20% off PAYG) | Unused credits carry over |
 
 Each metered operation deducts from the same shared credit balance.
 
 | Operation | Credits | PAYG rate |
 | --- | --- | --- |
-| Tweet, profile, follower, reply, and trend reads | 1 credit per delivered result | USD 0.00015 |
+| Tweet, post, profile, follower, reply, and trend reads | 1 credit per delivered result | USD 0.00015 |
 | AI post analysis | 2 credits per analyzed post | USD 0.00030 |
 | X Article read (`GET /x/articles/{tweetId}`) | 5 credits per call | USD 0.00075 |
 | Direct messages, media uploads, and standard write actions | 10 credits per completed write (plus 10 credits for a fresh X sign-in, refunded if sign-in fails) | USD 0.0015 |
 | Posts and replies (`POST /x/tweets`) | 30 credits text-only, plus 2 credits per started media MB | USD 0.0045 |
 | Active account, keyword, or post monitor | 30 credits per active monitor-hour (checks every 1 second, webhooks included) | USD 0.0045 per hour |
-| Empty, failed, retried, or filtered-out calls | 0 credits | Free |
+| Empty, failed, retried, or filtered-out calls | 0 credits | USD 0 |
 
 Compare X (Twitter) API cost in the [X (Twitter) API pricing guide](https://docs.xquik.com/guides/billing) or manage plans in [billing](https://dashboard.xquik.com/en/billing).
 
@@ -547,7 +549,7 @@ This Twitter API Java SDK calls the Xquik REST API, not X Corp.
 
 Xquik is the cheapest X (Twitter) API option and charges only for delivered, unique, filter-matching results.
 X (Twitter) API pay-as-you-go top-ups start from USD 10 (66,666 credits) at USD 0.00015 per result (USD 0.15 per 1,000).
-Monthly plans are Starter at USD 20 (140,000 credits), Pro at USD 99 (770,000 credits), and Business at USD 199 (1,670,000 credits).
+Monthly plans are Starter at USD 20 (140,000 credits, USD 0.000143 per result), Pro at USD 99 (770,000 credits, USD 0.000129 per result), and Business at USD 199 (1,670,000 credits, USD 0.000119 per result).
 Business saves up to 20% over PAYG, and unused monthly credits carry over.
 Posts and replies cost 30 credits (plus 2 credits per started media MB), DMs and standard writes cost 10 credits, and active monitors cost 30 credits per active monitor-hour.
 X Articles cost 5 credits, analyzed posts cost 2 credits, and X sign-in for writes costs 10 credits when needed.
@@ -582,6 +584,76 @@ Follow the [TwitterAPI.io migration guide](https://docs.xquik.com/alternatives/t
 - X (Twitter) MCP for [AI agents](https://github.com/Xquik-dev/xquik-mcp), [VS Code](https://github.com/Xquik-dev/xquik-vscode) & [Raycast](https://github.com/Xquik-dev/xquik-raycast).
 - [Xquik X API & Twitter scraper](https://xquik.com), [X (Twitter) API docs](https://docs.xquik.com/api-reference/overview) & [docs source](https://github.com/Xquik-dev/xquik-docs).
 - [Xquik docs](https://docs.xquik.com), [Xquik llms.txt](https://xquik.com/llms.txt) & [docs llms.txt](https://docs.xquik.com/llms.txt) for AI agents.
+
+## Create a support ticket
+
+Developers and AI agents can open an Xquik Support ticket through this Java SDK, REST, or MCP.
+Report errors, missing data, unexpected results, slow responses, or unclear docs, or request a feature.
+Get the user's approval before sending a report or reading private replies.
+Use a full-access Xquik API key or OAuth 2.1 (`mcp:tools` for MCP).
+
+| Action | REST request | Java SDK call |
+| --- | --- | --- |
+| Open a support ticket | `POST /api/v1/support/tickets` | `client.support().tickets().create(params)` |
+| Read a support ticket | `GET /api/v1/support/tickets/{id}` | `client.support().tickets().retrieve(publicId)` |
+| Reply to a support ticket | `POST /api/v1/support/tickets/{id}/messages` | `client.support().tickets().reply(publicId, params)` |
+
+Replace `{id}` with the ticket's `publicId` from REST or Java (`public_id` in MCP).
+Keep `subject` between 1 and 500 characters, and keep `body` between 1 and 10,000 characters.
+Neither field can be blank.
+Include these details in `body` when available.
+
+- The goal, expected versus actual result, and steps to reproduce the issue
+- The SDK method, REST endpoint, MCP tool, or Actor name and sanitized inputs
+- The `x-request-id` response header, run ID, and elapsed time
+- The HTTP status, error code, and relevant response excerpt
+
+Remove API keys, credentials, cookies, and private data before sending.
+Generate one random UUID v4 `Idempotency-Key` header for each ticket or reply.
+Reuse that key only when retrying identical text and attachments.
+Never log the key or include it in the report.
+MCP sets this header automatically.
+
+```java
+import com.x_twitter_scraper.api.models.support.tickets.TicketCreateParams;
+import com.x_twitter_scraper.api.models.support.tickets.TicketReplyParams;
+import java.util.UUID;
+
+// Generate one random UUID v4 per ticket and reuse it only on identical retries.
+String createKey = UUID.randomUUID().toString();
+var ticket = client.support().tickets().create(
+    TicketCreateParams.builder()
+        .subject("Unexpected search date filter result")
+        .body("Called GET /api/v1/x/tweets/search with q=from:NASA. x-request-id: req_example.")
+        .idempotencyKey(createKey)
+        .build()
+);
+
+// Check ticket status and Support replies with publicId.
+var thread = client.support().tickets().retrieve(ticket.publicId());
+System.out.println(thread);
+
+// Generate a new UUID v4 for each reply and reuse it only on identical retries.
+String replyKey = UUID.randomUUID().toString();
+client.support().tickets().reply(
+    ticket.publicId(),
+    TicketReplyParams.builder()
+        .body("Retested with limit=20 and saw the same HTTP status.")
+        .idempotencyKey(replyKey)
+        .build()
+);
+```
+
+Or send the REST request directly with `curl -fsS`.
+
+```sh
+idempotency_key=$(uuidgen | tr '[:upper:]' '[:lower:]')
+curl -fsS -X POST https://xquik.com/api/v1/support/tickets \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: $X_TWITTER_SCRAPER_API_KEY" \
+  -H "Idempotency-Key: $idempotency_key" \
+  -d '{"subject": "Unexpected search result", "body": "Called GET /api/v1/x/tweets/search with sanitized inputs. x-request-id: req_example."}'
+```
 
 ## Help & contributing
 

@@ -36,8 +36,7 @@ private constructor(
     ) : this(list, mutableMapOf())
 
     /**
-     * Public X List with its owner's public profile. Leaves out what X tells the reading account,
-     * such as whether it follows the List.
+     * Public X List with its owner's public profile. It holds public fields only.
      *
      * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or is
      *   unexpectedly missing or null.
@@ -88,10 +87,7 @@ private constructor(
             additionalProperties = listRetrieveResponse.additionalProperties.toMutableMap()
         }
 
-        /**
-         * Public X List with its owner's public profile. Leaves out what X tells the reading
-         * account, such as whether it follows the List.
-         */
+        /** Public X List with its owner's public profile. It holds public fields only. */
         fun list(list: XList) = list(JsonField.of(list))
 
         /** Sets [Builder.list] to an arbitrary JSON value. */
@@ -161,10 +157,7 @@ private constructor(
 
     @JvmSynthetic internal fun validity(): Int = (list.asKnown().getOrNull()?.validity() ?: 0)
 
-    /**
-     * Public X List with its owner's public profile. Leaves out what X tells the reading account,
-     * such as whether it follows the List.
-     */
+    /** Public X List with its owner's public profile. It holds public fields only. */
     class XList
     @JsonCreator(mode = JsonCreator.Mode.DISABLED)
     private constructor(
@@ -272,8 +265,7 @@ private constructor(
         fun customBanner(): Optional<CustomBanner> = customBanner.getOptional("customBanner")
 
         /**
-         * Banner X shows when the owner uploaded none. X picks it per reading account, so 2 calls
-         * can return different ones.
+         * Banner X shows when the owner uploaded none. It can differ between calls.
          *
          * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
          */
@@ -536,10 +528,7 @@ private constructor(
                 this.customBanner = customBanner
             }
 
-            /**
-             * Banner X shows when the owner uploaded none. X picks it per reading account, so 2
-             * calls can return different ones.
-             */
+            /** Banner X shows when the owner uploaded none. It can differ between calls. */
             fun defaultBanner(defaultBanner: DefaultBanner) =
                 defaultBanner(JsonField.of(defaultBanner))
 
