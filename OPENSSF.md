@@ -1,4 +1,4 @@
-# OpenSSF Best Practices Evidence
+# OpenSSF badge evidence
 
 This register tracks the Gold assessment for this repository.
 
@@ -10,7 +10,7 @@ The assessment date is 2026-07-24.
 
 This active, public Java SDK qualifies for the OpenSSF Best Practices badge.
 
-## Verified Technical Controls
+## Verified technical controls
 
 | Area | Evidence |
 | --- | --- |
@@ -31,14 +31,16 @@ This active, public Java SDK qualifies for the OpenSSF Best Practices badge.
 | Release integrity | Maven Central provides OpenPGP signatures for all 15 artifacts |
 | Local gates | `bin/check-local` runs every gate before review, merge, and release |
 | Script tests | 54 tests run the check, audit, CodeQL, signature, and release scripts with fake commands |
-| Release process | `bin/release-local` publishes from a maintained local machine |
+| Release process | `.github/workflows/release.yml` or `bin/release-local` publishes to Maven Central |
 | Two-factor authentication | The Xquik-dev organization requires 2FA |
 
 The maintained-source gate covers 1,198 of 1,319 executable lines (90.83%).
 
 It covers 424 of 520 branches, or 81.54%.
 
-The raw report covers 104,652 of 110,632 generated-inclusive lines (94.59%) and 27,560 of 30,010 branches (91.84%).
+The raw report covers 104,652 of 110,632 generated-inclusive lines, or 94.59%.
+
+It covers 27,560 of 30,010 branches, or 91.84%.
 
 Exclusions use the repository-owned, provider-neutral generated-source header prefix.
 
@@ -70,13 +72,13 @@ The root JAR SHA-256 follows.
 
 `7c0ba8741e41eae3c13f5d47e91e100668862b1ae03f57832bfa513e9e5b2393`
 
-## Outstanding Gold Blockers
+## Gold badge blockers
 
 Human and organizational evidence remains incomplete.
 
 Do not claim Gold while any mandatory criterion remains unmet.
 
-| Gold Requirement | Current Evidence | Required Action |
+| Gold requirement | Current evidence | Required action |
 | --- | --- | --- |
 | Access continuity | Public evidence does not prove 2 release-capable maintainers | Grant and verify another maintainer's access |
 | Bus factor | Git history shows one significant contributor | Add another significant contributor |
