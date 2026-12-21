@@ -3,12 +3,13 @@
 [![Framer builds a tweet ticker with Xquik](https://img.youtube.com/vi/4UOSpoOoC3Y/maxresdefault.jpg)](https://youtu.be/4UOSpoOoC3Y?t=367)
 
 [Watch Framer build a tweet ticker with Xquik, from 6:07](https://youtu.be/4UOSpoOoC3Y?t=367).
-This Twitter API Java SDK calls the Xquik REST API.
+This Twitter API Java SDK calls the Xquik X (Twitter) REST API.
 
-Use this X API & Twitter API alternative to run Twitter search and scrape tweets.
-Scrape profiles, export Twitter followers & receive Twitter webhooks with typed Java models.
+Use this X API & X (Twitter) API alternative for Twitter search.
+Scrape tweets, monitor X (Twitter) account activity & export Twitter followers.
+Receive Twitter webhooks with typed Java models.
 Each call runs synchronously or returns a `CompletableFuture`.
-Search tweets without an X (Twitter) developer account.
+Public reads need no X (Twitter) developer account or connected X account.
 
 Xquik is the world's fastest and cheapest X (Twitter) scraper service with the most complete X (Twitter) data.
 Most other Apify Actors charge before filtering or deduplication.
@@ -67,7 +68,8 @@ With Maven, import the same BOM in `dependencyManagement`.
 
 ## Scrape tweets with the Twitter API Java client
 
-Set `X_TWITTER_SCRAPER_API_KEY`, then run this search.
+Create an Xquik X (Twitter) API key at [dashboard.xquik.com](https://dashboard.xquik.com/en/api-keys).
+Set `X_TWITTER_SCRAPER_API_KEY`, then run this Java Twitter API example.
 
 ```java
 import com.x_twitter_scraper.api.client.XTwitterScraperClient;
@@ -196,7 +198,7 @@ These typed Java methods need the next release.
 | Search X (Twitter) job listings | `GET /x/jobs/search`, `GET /x/jobs/{id}` | `client.x().jobs()` |
 | Read Spaces, replays, and live broadcasts | `GET /x/spaces/search`, `GET /x/spaces/{id}/replay`, `GET /x/broadcasts/{id}` | `client.x().spaces()`, `client.x().broadcasts()` |
 | Read Community Notes contributors and their notes | `GET /x/community-notes/contributors/{alias}/notes` | `client.x().communityNotes()` |
-| Read NFL & college football games, box scores, plays, audiences, rosters, player props and posts | `GET /x/sports/{league}/games`, `GET /x/sports/{league}/games/{id}/plays` | `client.x().sports()` |
+| Read NFL & college football games, box scores, plays, rosters, props and posts | `GET /x/sports/{league}/games`, `GET /x/sports/{league}/games/{id}/plays` | `client.x().sports()` |
 | Read the account's activity log and each activity's full record | `GET /activity`, `GET /activity/{id}` | `client.activity()` |
 | Check 1 account for a search ban, a suggestion ban and reply deboosting | `GET /x/users/{id}/shadowban` | `client.x().users().retrieveShadowban()` |
 | Grade an account's newest followers by what their public profiles look like | `GET /x/users/{id}/follower-audit` | `client.x().users().retrieveFollowerAudit()` |
@@ -328,7 +330,10 @@ Confirm the fingerprint `6965 E561 C0AC EE32 060A B961 D203 7E41 57E6 2A59`.
 ### Do I need an X (Twitter) developer account?
 
 No. Run Twitter search and scrape tweets with only an Xquik API key.
-Private reads & X account actions need a connected X (Twitter) account.
+Public reads need no connected X account.
+Writes and private reads need a connected X (Twitter) account.
+Private reads include bookmarks, notifications, home timeline & DM history.
+Manage connected accounts in the [Xquik dashboard](https://dashboard.xquik.com/en/x-accounts).
 
 ### Is this the official X API or a Twitter API alternative?
 
@@ -337,8 +342,22 @@ This Twitter API Java SDK calls the Xquik REST API, not X Corp.
 
 ### How does X API & Twitter API pricing work?
 
-Xquik bills $0.00015 per delivered tweet, profile, or follower on pay-as-you-go credits.
-Read the [X (Twitter) API pricing guide](https://docs.xquik.com/guides/billing) for plans and rates.
+Xquik charges only for delivered, unique, filter-matching results.
+Monthly plans start from $20, with up to 20% volume discounts.
+X (Twitter) API pay-as-you-go top-ups start from a $10 minimum.
+Most reads cost 1 credit, or $0.00015 on top-ups.
+Articles cost 5 credits, and analyzed posts cost 2 credits.
+Active monitors cost 30 credits per active monitor-hour.
+X sign-in costs 10 credits.
+Compare X (Twitter) API cost in the [X (Twitter) API pricing guide](https://docs.xquik.com/guides/billing) or [billing](https://dashboard.xquik.com/en/billing).
+
+### What are the X (Twitter) API rate limits?
+
+Xquik enforces 3 standard X (Twitter) API rate limit windows per user.
+Reads allow 500 requests per second.
+Xquik changes allow 6,000 requests per 60 seconds.
+Connected X (Twitter) actions allow 120 requests per 60 seconds.
+Read the [X (Twitter) API rate limit guide](https://docs.xquik.com/guides/rate-limits) for 429 recovery.
 
 ## More Xquik tools
 
