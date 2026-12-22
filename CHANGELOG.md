@@ -1,25 +1,17 @@
 # Changelog
 
-## Unreleased
-
-- Set `pageBudgetMs(9000L)` on `TweetListTopParams.builder()` for a 9-second wait. Use `nextCursor()` to continue a partial page.
-
-- Listed drafts expose `updatedAt()`. Supply it when you build a `Draft`.
-- Account challenges expose `challengeId()`. Supply it when you build a challenge. A code submission can return another challenge. Failed attempts can include `retryAfterMs()`.
-- Keyword monitor requests accept the ten supported tweet events. Use `KeywordEventType` constants or the matching `EventType` values. Raw `_eventTypes()` fields now hold `KeywordEventType` values.
-- Errors expose parameter and permission details, skipped entries, and structured guidance. Both error formats recognize `unsupported_cursor_parameter` and `x_username_taken`. Skipped entries require both `entry` and `reason`.
-
-- `UserProfile` carries `workExperience()`, the public work history X shows on a profile, as `UserWorkExperienceEntry` items. Each carries its `title()`, `companyName()`, `employmentType()`, `location()`, `description()`, start and end month and year, the `companyImage()` and the linked `companyUser()` account. A current role has no `endMonth()` or `endYear()`. A Community's `Creator`, a post's `TweetAuthor` and the users an event's card or reaction names carry it too.
-- A streamed response's `stream()` keeps the response open while a reader iterates it, so a garbage collection mid-read no longer closes the stream and ends it before its last event. A response that nothing reads still closes after a garbage collection.
-- Every page read's response carries `nextStep()`, which says how to get the next page. A last page leaves it out, so it returns an empty `Optional`. That covers `PaginatedTweets`, `PaginatedUsers`, `CommunityPage`, the 6 analysis responses and the other page responses, such as the list, community note, DM, job, Space and ID pages.
-- `Error` carries `nextStep()`, which says what to do next, and `Error.InnerError.LegacyErrorCode` and `Error.InnerError.StructuredError.Code` know `INVALID_LANGUAGE`, `INVALID_LEAGUE`, `INVALID_GAME_ID`, `UNSUPPORTED_LEAGUE` and `GAME_NOT_FOUND`.
-
-## 0.11.0 (2026-11-24)
+## 0.11.0 (2026-12-22)
 
 [Full changelog from v0.10.3 to v0.11.0](https://github.com/Xquik-dev/x-twitter-scraper-java/compare/v0.10.3...v0.11.0)
 
 ### Breaking changes
 
+* `Draft.builder()` requires `updatedAt`, which the API always sends. Code that builds a `Draft` by hand must set it.
+* `AccountCreateResponse.XAccountConnectionChallenge.builder()`, `AccountConnectionAttemptRetrieveResponse.RequiresEmailCode.builder()`, and `AccountReauthResponse.XAccountConnectionChallenge.builder()` require `challengeId`, which the API always sends. Code that builds a challenge by hand must set it.
+* `AccountConnectionChallengeSubmitResponse` can return another email challenge with `status` set to `requires_email_code`. Check `_status()` before you read `createdAt()`, `health()`, `xUserId()`, or `xUsername()`.
+* Keyword monitor raw `_eventTypes()` methods return `JsonField<List<KeywordEventType>>` instead of `JsonField<List<EventType>>`. `KeywordCreateParams` and `KeywordUpdateParams` reject event types outside the 10 supported tweet events at `build()` time.
+* `PaginatedTweets.Skipped.builder()` requires both `entry` and `reason`. Code that builds a skipped entry by hand must set both.
+* `XAccount` and `XAccountDetail` drop the timestamp field the API stopped returning. Remove any code that reads or sets that field.
 * `UserRetrieveBatchResponse.builder()` requires `notFoundIds` and `suspendedIds`, and `UserRetrieveBatchTweetsResponse.builder()` requires those and `protectedIds`, which the API always sends. Code that builds either response by hand must set them.
 * `UserRetrieveInsightsResponse.Insights.Sample.builder()` requires `read`, which the API always sends. Code that builds it by hand must set it. `posts` counts the posts the averages used, so it can be lower than `read`.
 * `ExtractionJob.builder()` requires `url`, which the API always sends. Code that builds the job by hand must set it.
@@ -38,9 +30,19 @@
 * The jackson-core fixes are GHSA-7hhh-6rmp-j9qf & GHSA-p6pp-m3f8-5c89.
 * The jackson-databind fixes are GHSA-cxp5-3px4-pw24, GHSA-q4xh-88c3-wmh7, GHSA-wv8q-qhhj-9h54, GHSA-gx83-3vf8-gh7j & GHSA-wjgm-6hv5-3cvf.
 * The SDK's own JSON handling does not use the affected features. Your application gets the same Jackson version through the SDK, so update if it parses untrusted JSON with Jackson.
+* Force `org.json:json` 20260814 on the ProGuard test buildscript classpath to clear GHSA-ghc9-756g-vrcv. This dependency does not ship at runtime.
+* Harden `bin/release-local` with bash privileged mode, unset inherited secret names, and a required `xquik-local-checks` pass on the exact release commit.
 
 ### Features
 
+* Set `pageBudgetMs(9000L)` on `TweetListTopParams.builder()` for a 9-second wait. Use `nextCursor()` to continue a partial page.
+* Listed drafts expose `updatedAt()`.
+* Account challenges expose `challengeId()`, code submissions can return a follow-up email challenge, and failed connection attempts can include `retryAfterMs()`.
+* Keyword monitor requests accept `KeywordEventType` constants or the 10 matching `EventType` tweet values.
+* `Error` exposes `parameter()`, `required()`, `requiredPermission()`, and `skipped()`, and `Error.InnerError.StructuredError` exposes `reason()` and `nextStep()`. Both error formats recognize `UNSUPPORTED_CURSOR_PARAMETER` and `X_USERNAME_TAKEN`.
+* `UserProfile` carries `workExperience()`, the public work history X shows on a profile, as `UserWorkExperienceEntry` items. Each carries its `title()`, `companyName()`, `employmentType()`, `location()`, `description()`, start and end month and year, `companyImage()`, and the linked `companyUser()` account. A current role has no `endMonth()` or `endYear()`. A Community's `Creator`, a post's `TweetAuthor`, and the users an event's card or reaction names carry it too.
+* Every page read's response carries `nextStep()`, which says how to get the next page. A last page leaves it out, so it returns an empty `Optional`. That covers `PaginatedTweets`, `PaginatedUsers`, `CommunityPage`, the 6 analysis responses, and the other page responses, such as the list, community note, DM, job, Space, and ID pages.
+* `Error` carries `nextStep()`, which says what to do next, and `Error.InnerError.LegacyErrorCode` and `Error.InnerError.StructuredError.Code` know `INVALID_LANGUAGE`, `INVALID_LEAGUE`, `INVALID_GAME_ID`, `UNSUPPORTED_LEAGUE`, and `GAME_NOT_FOUND`.
 * Posts carry `communityUnavailable()` when X shows no Community for the post. Its `reason()` is X's reason, as X writes it. Embedded parent, quoted and retweeted posts and event posts carry it too.
 * `FootballScheduleGame` carries `rankings()`, each team X ranks in its college football poll with its `rank()`, where 1 is the top. It is empty when X ranks neither team, and for the NFL.
 * `x().users().retrieveBatch()` returns `notFoundIds()` and `suspendedIds()`, and `retrieveBatchTweets()` returns those and `protectedIds()`. They split `unavailableIds()` by X's answer. `notFoundIds()` holds accounts that were deactivated or deleted, `suspendedIds()` the accounts X suspended, and `protectedIds()` the users whose posts only approved followers see.
@@ -128,22 +130,26 @@
 
 ### Bug fixes
 
+* A streamed response's `stream()` keeps the response open while a reader iterates it, so a garbage collection mid-read no longer closes the stream and ends it before its last event. A response that nothing reads still closes after a garbage collection.
 * `Timeout.request()` now defaults to 80 seconds, up from 1 minute, since some API reads take longer than a minute to answer. The read and write timeouts follow it. The connect timeout and a stream's read timeout stay at 1 minute.
 * `TicketCreateParams` and `TicketReplyParams` throw from `build()` when `body` is blank and no attachment is set, with the same "At least one of `body` or `attachments` must be set" error. The API rejects such a ticket or reply with a 400.
 * Ticket creation sends default attachment streams as `application/octet-stream` with a neutral filename so the server can detect their type.
 * Media, avatar and banner uploads detect supported image formats and MP4 brands from stream headers and preserve every byte. Other `ftyp` brands use `application/octet-stream` with the filename `upload`.
 * Follower, following and verified follower response unions select the coverage variant when the response contains `diagnostic`.
-* `XAccount` and `XAccountDetail` drop a timestamp field the API stopped returning.
 * Reading the generic types of a raw response's class no longer throws `TypeNotPresentException`.
 
 ### Documentation
 
-* The README title is now "X API & Twitter API Java SDK by Xquik".
+* The README title is now "X (Twitter) API Java SDK, X API & Twitter Scraper by Xquik", and the Maven POM uses "Twitter API Java SDK & X API Scraper by Xquik".
+* The README adds TwitterAPI.io migration mappings, Guest Wallets, direct MPP HTTP 402 routes, remote MCP setup, rate limits, pricing tables, and support ticket examples, and `CITATION.cff` adds repository citation metadata.
 * The README says near the top what Xquik is, how it bills and that it is not affiliated with X Corp.
 * Doc comments use the current price. An active monitor costs 30 credits per hour.
 
 ### Chores
 
+* `./gradlew` downloads and SHA-256 verifies the pinned Gradle 9.8.1 distribution directly without `gradle-wrapper.jar` or `gradlew.bat`.
+* `scripts/check-published` builds a customer project against the published Maven Central artifact with Gradle and Maven and verifies README version consistency.
+* `.github/workflows/release.yml` publishes signed `v*` releases to Maven Central with pinned action commit SHAs, environment approval, and GPG key fingerprint verification.
 * The check and release scripts remove their temp dirs on every exit, including a failed step, a signal and read-only build caches.
 * `bin/check-local` now fails when the API has an operation that the SDK neither sends nor lists in `excluded-operations.json`. CONTRIBUTING.md explains the check.
 * The dependency audit now works in a Git worktree under `.claude/worktrees`.
