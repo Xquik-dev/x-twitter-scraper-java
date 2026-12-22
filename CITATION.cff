@@ -5,8 +5,9 @@ type: software
 abstract: >-
   Cheapest X (Twitter) API Java SDK, X (Twitter) data API client, Twitter
   scraper & tweet scraper for Xquik from USD 0.00015 per result. Replace
-  Twitter4J or TwitterAPI.io to run Twitter search, scrape tweets, export
-  Twitter followers & receive Twitter webhooks.
+  Twitter4J or TwitterAPI.io to run Twitter search, scrape tweets and posts,
+  export Twitter followers & receive Twitter webhooks. Not affiliated with X
+  Corp.
 authors:
   - name: Xquik
     website: https://xquik.com
@@ -16,6 +17,7 @@ license: Apache-2.0
 keywords:
   - Xquik
   - X API
+  - X (Twitter) API
   - X (Twitter) data API
   - Twitter API Java
   - Twitter Java
@@ -23,6 +25,7 @@ keywords:
   - TwitterAPI.io alternative
   - scrape tweets
   - Twitter scraper
+  - export Twitter followers
   - Java SDK
   - Twitter MCP
   - Guest Wallets
