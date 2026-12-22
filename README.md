@@ -107,14 +107,18 @@ Migrate TwitterAPI.io or Twitter4J Java workloads to this typed Java X (Twitter)
 Xquik is the cheapest active TwitterAPI.io alternative at USD 0.00015 per unique, delivered, filter-matching result.
 Empty searches, retries, failed calls, and filtered-out rows cost 0 credits.
 
-`client.x().tweets().search()` accepts `limit`, while timeline and follower reads such as `client.x().users().retrieveTweets()` and `client.x().users().retrieveFollowers()` accept `pageSize`.
+`client.x().tweets().search()` accepts `limit`, while timeline, follower, following, and reply reads such as `client.x().users().retrieveTweets()`, `client.x().users().retrieveFollowers()`, `client.x().users().retrieveFollowing()`, and `client.x().tweets().getReplies()` accept `pageSize`.
 
 | Discontinued TwitterAPI.io route | Xquik Java SDK call | REST route |
 | --- | --- | --- |
 | `GET /twitter/tweet/advanced_search` | `client.x().tweets().search(TweetSearchParams.builder().q(q).limit(20L).build())` | `GET /x/tweets/search` |
+| `GET /twitter/tweets` | `client.x().tweets().retrieve(tweetId)` | `GET /x/tweets/{id}` |
+| `GET /twitter/tweet/replies` | `client.x().tweets().getReplies(tweetId, TweetGetRepliesParams.builder().pageSize(20L).build())` | `GET /x/tweets/{id}/replies` |
 | `GET /twitter/user/info` | `client.x().users().retrieve(username)` | `GET /x/users/{id}` |
 | `GET /twitter/user/last_tweets` | `client.x().users().retrieveTweets(username, UserRetrieveTweetsParams.builder().pageSize(20L).build())` | `GET /x/users/{id}/tweets` |
 | `GET /twitter/user/followers` | `client.x().users().retrieveFollowers(username, UserRetrieveFollowersParams.builder().pageSize(50L).build())` | `GET /x/users/{id}/followers` |
+| `GET /twitter/user/followings` | `client.x().users().retrieveFollowing(username, UserRetrieveFollowingParams.builder().pageSize(50L).build())` | `GET /x/users/{id}/following` |
+| `GET /twitter/trends` | `client.x().getTrends()` | `GET /x/trends` |
 | `POST /twitter/create_tweet_v2` | `client.x().tweets().create(TweetCreateParams.builder().account(account).text(text).idempotencyKey(uuid).build())` | `POST /x/tweets` |
 
 ```java
@@ -527,7 +531,7 @@ Each metered operation deducts from the same shared credit balance.
 | X Article read (`GET /x/articles/{tweetId}`) | 5 credits per call | USD 0.00075 |
 | Direct messages, media uploads, and standard write actions | 10 credits per completed write (plus 10 credits for a fresh X sign-in, refunded if sign-in fails) | USD 0.0015 |
 | Posts and replies (`POST /x/tweets`) | 30 credits text-only, plus 2 credits per started media MB | USD 0.0045 |
-| Active account, keyword, or post monitor | 30 credits per active monitor-hour (checks every 1 second, webhooks included) | USD 0.0045 per hour |
+| Active account, keyword, or post monitor | 30 credits per active monitor-hour (1-second checks for account and keyword monitors, 2 to 4 seconds for post monitors, webhooks included) | USD 0.0045 per hour |
 | Empty, failed, retried, or filtered-out calls | 0 credits | USD 0 |
 
 Compare X (Twitter) API cost in the [X (Twitter) API pricing guide](https://docs.xquik.com/guides/billing) or manage plans in [billing](https://dashboard.xquik.com/en/billing).
