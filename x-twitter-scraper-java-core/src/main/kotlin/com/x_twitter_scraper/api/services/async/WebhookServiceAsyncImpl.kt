@@ -29,6 +29,8 @@ import com.x_twitter_scraper.api.models.webhooks.WebhookListDeliveriesParams
 import com.x_twitter_scraper.api.models.webhooks.WebhookListDeliveriesResponse
 import com.x_twitter_scraper.api.models.webhooks.WebhookListParams
 import com.x_twitter_scraper.api.models.webhooks.WebhookListResponse
+import com.x_twitter_scraper.api.models.webhooks.WebhookReplayParams
+import com.x_twitter_scraper.api.models.webhooks.WebhookReplayResponse
 import com.x_twitter_scraper.api.models.webhooks.WebhookResumeParams
 import com.x_twitter_scraper.api.models.webhooks.WebhookResumeResponse
 import com.x_twitter_scraper.api.models.webhooks.WebhookTestParams
@@ -86,6 +88,12 @@ class WebhookServiceAsyncImpl internal constructor(private val clientOptions: Cl
         requestOptions: RequestOptions,
     ): CompletableFuture<WebhookListDeliveriesResponse> =
         withRawResponse().listDeliveries(params, requestOptions).thenApply { it.parse() }
+
+    override fun replay(
+        params: WebhookReplayParams,
+        requestOptions: RequestOptions,
+    ): CompletableFuture<WebhookReplayResponse> =
+        withRawResponse().replay(params, requestOptions).thenApply { it.parse() }
 
     override fun resume(
         params: WebhookResumeParams,
@@ -289,6 +297,38 @@ class WebhookServiceAsyncImpl internal constructor(private val clientOptions: Cl
                     errorHandler.handle(response).parseable {
                         response
                             .use { listDeliveriesHandler.handle(it) }
+                            .also {
+                                if (requestOptions.responseValidation!!) {
+                                    it.validate()
+                                }
+                            }
+                    }
+                }
+        }
+
+        private val replayHandler: Handler<WebhookReplayResponse> =
+            jsonHandler<WebhookReplayResponse>(clientOptions.jsonMapper)
+
+        override fun replay(
+            params: WebhookReplayParams,
+            requestOptions: RequestOptions,
+        ): CompletableFuture<HttpResponseFor<WebhookReplayResponse>> {
+            checkRequired("id", params.id().getOrNull())
+            val request =
+                HttpRequest.builder()
+                    .method(HttpMethod.POST)
+                    .baseUrl(clientOptions.baseUrl())
+                    .addPathSegments("webhooks", params._pathParam(0), "replay")
+                    .body(json(clientOptions.jsonMapper, params._body()))
+                    .build()
+                    .prepareAsync(clientOptions, params)
+            val requestOptions = requestOptions.applyDefaults(RequestOptions.from(clientOptions))
+            return request
+                .thenComposeAsync { clientOptions.httpClient.executeAsync(it, requestOptions) }
+                .thenApply { response ->
+                    errorHandler.handle(response).parseable {
+                        response
+                            .use { replayHandler.handle(it) }
                             .also {
                                 if (requestOptions.responseValidation!!) {
                                     it.validate()

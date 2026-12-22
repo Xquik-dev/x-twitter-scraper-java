@@ -17,12 +17,15 @@ import com.x_twitter_scraper.api.client.XTwitterScraperClient
 import com.x_twitter_scraper.api.client.XTwitterScraperClientAsync
 import com.x_twitter_scraper.api.client.okhttp.XTwitterScraperOkHttpClient
 import com.x_twitter_scraper.api.client.okhttp.XTwitterScraperOkHttpClientAsync
+import com.x_twitter_scraper.api.core.RequestOptions
 import com.x_twitter_scraper.api.models.EventType
 import com.x_twitter_scraper.api.models.webhooks.WebhookCreateTelegramLinkParams
+import com.x_twitter_scraper.api.models.webhooks.WebhookReplayParams
 import java.time.OffsetDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.parallel.ResourceLock
 
 @WireMockTest
@@ -79,5 +82,73 @@ internal class WebhookServiceSpecExampleTest {
         assertThat(response.expiresAt()).isEqualTo(OffsetDateTime.parse("2025-01-15T12:15:00.000Z"))
         assertThat(response.url())
             .isEqualTo("https://t.me/XquikBot?start=Q2hhdExpbmtDb2RlRXhhbXBsZTAx")
+    }
+
+    @Test
+    fun replayParsesTheSpecExample() {
+        stubFor(
+            post(urlPathEqualTo("/webhooks/123/replay")).willReturn(okJson("""{"queued": 3}"""))
+        )
+        val window =
+            WebhookReplayParams.builder()
+                .from(OffsetDateTime.parse("2026-12-10T09:00:00Z"))
+                .to(OffsetDateTime.parse("2026-12-10T10:00:00Z"))
+                .status(WebhookReplayParams.Status.EXHAUSTED)
+                .addEventType(EventType.TWEET_NEW)
+                .build()
+        val params = window.toBuilder().id("123").build()
+        val none = RequestOptions.none()
+        val service = client.webhooks()
+        val asyncService = asyncClient.webhooks()
+
+        val responses =
+            listOf(
+                service.replay(params),
+                service.replay(params, none),
+                service.replay("123", window),
+                service.replay("123", window, none),
+                service.withRawResponse().replay(params).use { it.parse() },
+                service.withRawResponse().replay("123", window).use { it.parse() },
+                service.withRawResponse().replay("123", window, none).use { it.parse() },
+                asyncService.replay(params).get(),
+                asyncService.replay(params, none).get(),
+                asyncService.replay("123", window).get(),
+                asyncService.replay("123", window, none).get(),
+                asyncService.withRawResponse().replay(params).get().use { it.parse() },
+                asyncService.withRawResponse().replay("123", window).get().use { it.parse() },
+                asyncService.withRawResponse().replay("123", window, none).get().use { it.parse() },
+            )
+
+        verify(
+            responses.size,
+            postRequestedFor(urlPathEqualTo("/webhooks/123/replay"))
+                .withRequestBody(
+                    equalToJson(
+                        """
+                        {
+                          "from": "2026-12-10T09:00:00Z",
+                          "to": "2026-12-10T10:00:00Z",
+                          "status": "exhausted",
+                          "eventTypes": ["tweet.new"]
+                        }
+                        """
+                            .trimIndent()
+                    )
+                ),
+        )
+        assertThat(responses.map { it.queued() }).containsOnly(3L)
+    }
+
+    @Test
+    fun replayRequiresTheWebhookId() {
+        val params =
+            WebhookReplayParams.builder()
+                .from(OffsetDateTime.parse("2026-12-10T09:00:00Z"))
+                .to(OffsetDateTime.parse("2026-12-10T10:00:00Z"))
+                .status(WebhookReplayParams.Status.ALL)
+                .build()
+
+        assertThrows<IllegalStateException> { client.webhooks().replay(params) }
+        assertThrows<IllegalStateException> { asyncClient.webhooks().replay(params) }
     }
 }

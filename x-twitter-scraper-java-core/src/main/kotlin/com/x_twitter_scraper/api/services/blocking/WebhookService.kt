@@ -19,6 +19,8 @@ import com.x_twitter_scraper.api.models.webhooks.WebhookListDeliveriesParams
 import com.x_twitter_scraper.api.models.webhooks.WebhookListDeliveriesResponse
 import com.x_twitter_scraper.api.models.webhooks.WebhookListParams
 import com.x_twitter_scraper.api.models.webhooks.WebhookListResponse
+import com.x_twitter_scraper.api.models.webhooks.WebhookReplayParams
+import com.x_twitter_scraper.api.models.webhooks.WebhookReplayResponse
 import com.x_twitter_scraper.api.models.webhooks.WebhookResumeParams
 import com.x_twitter_scraper.api.models.webhooks.WebhookResumeResponse
 import com.x_twitter_scraper.api.models.webhooks.WebhookTestParams
@@ -183,6 +185,35 @@ interface WebhookService {
     /** @see listDeliveries */
     fun listDeliveries(id: String, requestOptions: RequestOptions): WebhookListDeliveriesResponse =
         listDeliveries(id, WebhookListDeliveriesParams.none(), requestOptions)
+
+    /**
+     * Replay events for an active signed HTTPS webhook. Choose a window within the last 30 days.
+     * Xquik matches the original `occurredAt` time, including `from` and excluding `to`.
+     *
+     * Pending deliveries and scheduled retries stay unchanged. Replays use the same delivery ID and
+     * restart its attempt count. Xquik sends them oldest first at the usual rate. The signed body
+     * includes `replay: true` and the original `occurredAt`, even on retries. Check this marker
+     * before repeating an action. Replay does not extend the event's 30 days.
+     */
+    fun replay(id: String, params: WebhookReplayParams): WebhookReplayResponse =
+        replay(id, params, RequestOptions.none())
+
+    /** @see replay */
+    fun replay(
+        id: String,
+        params: WebhookReplayParams,
+        requestOptions: RequestOptions = RequestOptions.none(),
+    ): WebhookReplayResponse = replay(params.toBuilder().id(id).build(), requestOptions)
+
+    /** @see replay */
+    fun replay(params: WebhookReplayParams): WebhookReplayResponse =
+        replay(params, RequestOptions.none())
+
+    /** @see replay */
+    fun replay(
+        params: WebhookReplayParams,
+        requestOptions: RequestOptions = RequestOptions.none(),
+    ): WebhookReplayResponse
 
     /** Test and resume webhook endpoint */
     fun resume(id: String): WebhookResumeResponse = resume(id, WebhookResumeParams.none())
@@ -453,6 +484,37 @@ interface WebhookService {
             requestOptions: RequestOptions,
         ): HttpResponseFor<WebhookListDeliveriesResponse> =
             listDeliveries(id, WebhookListDeliveriesParams.none(), requestOptions)
+
+        /**
+         * Returns a raw HTTP response for `post /webhooks/{id}/replay`, but is otherwise the same
+         * as [WebhookService.replay].
+         */
+        @MustBeClosed
+        fun replay(
+            id: String,
+            params: WebhookReplayParams,
+        ): HttpResponseFor<WebhookReplayResponse> = replay(id, params, RequestOptions.none())
+
+        /** @see replay */
+        @MustBeClosed
+        fun replay(
+            id: String,
+            params: WebhookReplayParams,
+            requestOptions: RequestOptions = RequestOptions.none(),
+        ): HttpResponseFor<WebhookReplayResponse> =
+            replay(params.toBuilder().id(id).build(), requestOptions)
+
+        /** @see replay */
+        @MustBeClosed
+        fun replay(params: WebhookReplayParams): HttpResponseFor<WebhookReplayResponse> =
+            replay(params, RequestOptions.none())
+
+        /** @see replay */
+        @MustBeClosed
+        fun replay(
+            params: WebhookReplayParams,
+            requestOptions: RequestOptions = RequestOptions.none(),
+        ): HttpResponseFor<WebhookReplayResponse>
 
         /**
          * Returns a raw HTTP response for `post /webhooks/{id}/resume`, but is otherwise the same
