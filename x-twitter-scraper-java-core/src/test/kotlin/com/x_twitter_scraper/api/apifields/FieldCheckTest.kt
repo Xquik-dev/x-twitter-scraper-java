@@ -269,7 +269,7 @@ internal class FieldCheckTest {
     fun findsEverySdkMethodByTheRequestItSends() {
         val methods = Operations.methods(SdkShapes())
 
-        assertThat(methods).hasSize(213)
+        assertThat(methods).hasSize(214)
         assertThat(methods.map { "${it.httpMethod} /${it.segments.joinToString("/")}" })
             .contains(
                 "GET /api/v1/credits",
@@ -280,7 +280,7 @@ internal class FieldCheckTest {
             )
         assertThat(methods.map { it.name to it.input }).doesNotHaveDuplicates()
         assertThat(methods.map { "${it.httpMethod} /${it.segments.joinToString("/")}" }.distinct())
-            .hasSize(210)
+            .hasSize(211)
         listOf(
                 MediaUploadParams::class.java,
                 ProfileUpdateAvatarParams::class.java,

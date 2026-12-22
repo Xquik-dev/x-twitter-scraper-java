@@ -3697,4 +3697,45 @@ internal class PaginatedTweetsTest {
             )
             .isEqualTo(model)
     }
+
+    @Test
+    fun batchReadsFailedAndUnprocessedIds() {
+        val json =
+            """{"has_next_page":false,"next_cursor":"","tweets":[],"failed_ids":["1234567891"],"unprocessed_ids":["1234567892","1234567893"]}"""
+
+        val page = jsonMapper().readValue(json, jacksonTypeRef<PaginatedTweets>()).validate()
+
+        assertThat(page.failedIds().get()).containsExactly("1234567891")
+        assertThat(page.unprocessedIds().get()).containsExactly("1234567892", "1234567893")
+        assertThat(page._additionalProperties()).isEmpty()
+        assertThat(page)
+            .isEqualTo(
+                PaginatedTweets.builder()
+                    .hasNextPage(false)
+                    .nextCursor("")
+                    .tweets(listOf())
+                    .addFailedId("1234567891")
+                    .unprocessedIds(listOf("1234567892"))
+                    .addUnprocessedId("1234567893")
+                    .build()
+            )
+        assertThat(page.toBuilder().build()).isEqualTo(page)
+        assertThat(page.toBuilder().failedIds(listOf()).build()).isNotEqualTo(page)
+        assertThat(page.toString())
+            .contains("failedIds=[1234567891]", "unprocessedIds=[1234567892, 1234567893]")
+        assertThat(jsonMapper().readTree(jsonMapper().writeValueAsString(page)))
+            .isEqualTo(jsonMapper().readTree(json))
+    }
+
+    @Test
+    fun aFullBatchLeavesOutFailedAndUnprocessedIds() {
+        val json = """{"has_next_page":false,"next_cursor":"","tweets":[]}"""
+
+        val page = jsonMapper().readValue(json, jacksonTypeRef<PaginatedTweets>()).validate()
+
+        assertThat(page.failedIds()).isEmpty()
+        assertThat(page.unprocessedIds()).isEmpty()
+        assertThat(jsonMapper().readTree(jsonMapper().writeValueAsString(page)))
+            .isEqualTo(jsonMapper().readTree(json))
+    }
 }

@@ -882,4 +882,43 @@ internal class CommunityTest {
 
         assertThat(roundtrippedCommunity).isEqualTo(community)
     }
+
+    @Test
+    fun memberPreviewReadsItsUsername() {
+        val json =
+            """{"id":"641633","profilePicture":"https://pbs.twimg.com/profile_images/1/a_normal.jpg","profilePictureOriginal":"https://pbs.twimg.com/profile_images/1/a.jpg","username":"marckohlbrugge"}"""
+
+        val member =
+            jsonMapper().readValue(json, jacksonTypeRef<Community.MembersFacepile>()).validate()
+
+        assertThat(member.isUserProfile()).isFalse()
+        val preview = member.asCommunityMemberPreview()
+        assertThat(preview.username()).contains("marckohlbrugge")
+        assertThat(preview._additionalProperties()).isEmpty()
+        assertThat(preview)
+            .isEqualTo(
+                Community.MembersFacepile.CommunityMemberPreview.builder()
+                    .id("641633")
+                    .profilePicture("https://pbs.twimg.com/profile_images/1/a_normal.jpg")
+                    .profilePictureOriginal("https://pbs.twimg.com/profile_images/1/a.jpg")
+                    .username("marckohlbrugge")
+                    .build()
+            )
+        assertThat(preview.toBuilder().build()).isEqualTo(preview)
+        assertThat(preview.toBuilder().username("other").build()).isNotEqualTo(preview)
+        assertThat(preview.toString()).contains("username=marckohlbrugge")
+        assertThat(jsonMapper().readTree(jsonMapper().writeValueAsString(member)))
+            .isEqualTo(jsonMapper().readTree(json))
+    }
+
+    @Test
+    fun memberPreviewLeavesOutAMissingUsername() {
+        val member =
+            jsonMapper()
+                .readValue("""{"id":"641633"}""", jacksonTypeRef<Community.MembersFacepile>())
+                .validate()
+
+        assertThat(member.asCommunityMemberPreview().username()).isEmpty()
+        assertThat(jsonMapper().writeValueAsString(member)).isEqualTo("""{"id":"641633"}""")
+    }
 }

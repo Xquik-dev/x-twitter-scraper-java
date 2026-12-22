@@ -40,6 +40,8 @@ private constructor(
     private val prepareResult: ComposePrepareResult? = null,
     private val refineResult: ComposeRefineResult? = null,
     private val scoreResult: ComposeScoreResult? = null,
+    private val writingResult: ComposeWritingResult? = null,
+    private val generationResult: ComposeGenerationResult? = null,
     private val _json: JsonValue? = null,
 ) {
 
@@ -49,17 +51,31 @@ private constructor(
 
     fun scoreResult(): Optional<ComposeScoreResult> = Optional.ofNullable(scoreResult)
 
+    fun writingResult(): Optional<ComposeWritingResult> = Optional.ofNullable(writingResult)
+
+    fun generationResult(): Optional<ComposeGenerationResult> =
+        Optional.ofNullable(generationResult)
+
     fun isPrepareResult(): Boolean = prepareResult != null
 
     fun isRefineResult(): Boolean = refineResult != null
 
     fun isScoreResult(): Boolean = scoreResult != null
 
+    fun isWritingResult(): Boolean = writingResult != null
+
+    fun isGenerationResult(): Boolean = generationResult != null
+
     fun asPrepareResult(): ComposePrepareResult = prepareResult.getOrThrow("prepareResult")
 
     fun asRefineResult(): ComposeRefineResult = refineResult.getOrThrow("refineResult")
 
     fun asScoreResult(): ComposeScoreResult = scoreResult.getOrThrow("scoreResult")
+
+    fun asWritingResult(): ComposeWritingResult = writingResult.getOrThrow("writingResult")
+
+    fun asGenerationResult(): ComposeGenerationResult =
+        generationResult.getOrThrow("generationResult")
 
     fun _json(): Optional<JsonValue> = Optional.ofNullable(_json)
 
@@ -74,6 +90,8 @@ private constructor(
             prepareResult != null -> visitor.visitPrepareResult(prepareResult)
             refineResult != null -> visitor.visitRefineResult(refineResult)
             scoreResult != null -> visitor.visitScoreResult(scoreResult)
+            writingResult != null -> visitor.visitWritingResult(writingResult)
+            generationResult != null -> visitor.visitGenerationResult(generationResult)
             else -> visitor.unknown(_json)
         }
 
@@ -105,6 +123,14 @@ private constructor(
                 override fun visitScoreResult(scoreResult: ComposeScoreResult) {
                     scoreResult.validate()
                 }
+
+                override fun visitWritingResult(writingResult: ComposeWritingResult) {
+                    writingResult.validate()
+                }
+
+                override fun visitGenerationResult(generationResult: ComposeGenerationResult) {
+                    generationResult.validate()
+                }
             }
         )
         validated = true
@@ -131,6 +157,12 @@ private constructor(
                 override fun visitScoreResult(scoreResult: ComposeScoreResult) =
                     scoreResult.validity()
 
+                override fun visitWritingResult(writingResult: ComposeWritingResult) =
+                    writingResult.validity()
+
+                override fun visitGenerationResult(generationResult: ComposeGenerationResult) =
+                    generationResult.validity()
+
                 override fun unknown(json: JsonValue?) = 0
             }
         )
@@ -143,16 +175,21 @@ private constructor(
         return other is ComposeCreateResponse &&
             prepareResult == other.prepareResult &&
             refineResult == other.refineResult &&
-            scoreResult == other.scoreResult
+            scoreResult == other.scoreResult &&
+            writingResult == other.writingResult &&
+            generationResult == other.generationResult
     }
 
-    override fun hashCode(): Int = Objects.hash(prepareResult, refineResult, scoreResult)
+    override fun hashCode(): Int =
+        Objects.hash(prepareResult, refineResult, scoreResult, writingResult, generationResult)
 
     override fun toString(): String =
         when {
             prepareResult != null -> "ComposeCreateResponse{prepareResult=$prepareResult}"
             refineResult != null -> "ComposeCreateResponse{refineResult=$refineResult}"
             scoreResult != null -> "ComposeCreateResponse{scoreResult=$scoreResult}"
+            writingResult != null -> "ComposeCreateResponse{writingResult=$writingResult}"
+            generationResult != null -> "ComposeCreateResponse{generationResult=$generationResult}"
             _json != null -> "ComposeCreateResponse{_unknown=$_json}"
             else -> throw IllegalStateException("Invalid ComposeCreateResponse")
         }
@@ -170,6 +207,14 @@ private constructor(
         @JvmStatic
         fun ofScoreResult(scoreResult: ComposeScoreResult) =
             ComposeCreateResponse(scoreResult = scoreResult)
+
+        @JvmStatic
+        fun ofWritingResult(writingResult: ComposeWritingResult) =
+            ComposeCreateResponse(writingResult = writingResult)
+
+        @JvmStatic
+        fun ofGenerationResult(generationResult: ComposeGenerationResult) =
+            ComposeCreateResponse(generationResult = generationResult)
     }
 
     /**
@@ -183,6 +228,24 @@ private constructor(
         fun visitRefineResult(refineResult: ComposeRefineResult): T
 
         fun visitScoreResult(scoreResult: ComposeScoreResult): T
+
+        /**
+         * Drafts and credit cost for a reply, quote, humanize, thread or hooks step.
+         *
+         * The default implementation calls [unknown], so a visitor written before this variant
+         * still compiles.
+         */
+        fun visitWritingResult(writingResult: ComposeWritingResult): T =
+            unknown(JsonValue.from(writingResult))
+
+        /**
+         * Verified compose, generate or refine drafts with ranking details.
+         *
+         * The default implementation calls [unknown], so a visitor written before this variant
+         * still compiles.
+         */
+        fun visitGenerationResult(generationResult: ComposeGenerationResult): T =
+            unknown(JsonValue.from(generationResult))
 
         /**
          * Maps an unknown variant of [ComposeCreateResponse] to a value of type [T].
@@ -202,6 +265,11 @@ private constructor(
 
         override fun ObjectCodec.deserialize(node: JsonNode): ComposeCreateResponse {
             val json = JsonValue.fromJsonNode(node)
+
+            val holdsDrafts = node.has("generated")
+            if (holdsDrafts) {
+                return deserializeDrafts(node, json)
+            }
 
             val bestMatches =
                 sequenceOf(
@@ -224,6 +292,23 @@ private constructor(
                 else -> bestMatches.firstOrNull { it.isValid() } ?: bestMatches.first()
             }
         }
+
+        private fun ObjectCodec.deserializeDrafts(
+            node: JsonNode,
+            json: JsonValue,
+        ): ComposeCreateResponse {
+            val drafts =
+                if (node.has("step")) {
+                    tryDeserialize(node, jacksonTypeRef<ComposeWritingResult>())?.let {
+                        ComposeCreateResponse(writingResult = it, _json = json)
+                    }
+                } else {
+                    tryDeserialize(node, jacksonTypeRef<ComposeGenerationResult>())?.let {
+                        ComposeCreateResponse(generationResult = it, _json = json)
+                    }
+                }
+            return drafts ?: ComposeCreateResponse(_json = json)
+        }
     }
 
     internal class Serializer :
@@ -238,6 +323,8 @@ private constructor(
                 value.prepareResult != null -> generator.writeObject(value.prepareResult)
                 value.refineResult != null -> generator.writeObject(value.refineResult)
                 value.scoreResult != null -> generator.writeObject(value.scoreResult)
+                value.writingResult != null -> generator.writeObject(value.writingResult)
+                value.generationResult != null -> generator.writeObject(value.generationResult)
                 value._json != null -> generator.writeObject(value._json)
                 else -> throw IllegalStateException("Invalid ComposeCreateResponse")
             }
@@ -3280,5 +3367,1813 @@ private constructor(
 
         override fun toString() =
             "ComposeScoreResult{checklist=$checklist, nextStep=$nextStep, passed=$passed, passedCount=$passedCount, topSuggestion=$topSuggestion, totalChecks=$totalChecks, intentUrl=$intentUrl, additionalProperties=$additionalProperties}"
+    }
+
+    /** Drafts and credit cost for a reply, quote, humanize, thread or hooks step. */
+    class ComposeWritingResult
+    @JsonCreator(mode = JsonCreator.Mode.DISABLED)
+    private constructor(
+        private val creditsCharged: JsonField<Long>,
+        private val drafts: JsonField<List<VerifiedDraft>>,
+        private val generated: JsonField<Boolean>,
+        private val step: JsonField<Step>,
+        private val before: JsonField<OriginalScores>,
+        private val fallbackReason: JsonField<FallbackReason>,
+        private val additionalProperties: MutableMap<String, JsonValue>,
+    ) {
+
+        @JsonCreator
+        private constructor(
+            @JsonProperty("creditsCharged")
+            @ExcludeMissing
+            creditsCharged: JsonField<Long> = JsonMissing.of(),
+            @JsonProperty("drafts")
+            @ExcludeMissing
+            drafts: JsonField<List<VerifiedDraft>> = JsonMissing.of(),
+            @JsonProperty("generated")
+            @ExcludeMissing
+            generated: JsonField<Boolean> = JsonMissing.of(),
+            @JsonProperty("step") @ExcludeMissing step: JsonField<Step> = JsonMissing.of(),
+            @JsonProperty("before")
+            @ExcludeMissing
+            before: JsonField<OriginalScores> = JsonMissing.of(),
+            @JsonProperty("fallbackReason")
+            @ExcludeMissing
+            fallbackReason: JsonField<FallbackReason> = JsonMissing.of(),
+        ) : this(creditsCharged, drafts, generated, step, before, fallbackReason, mutableMapOf())
+
+        /**
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or
+         *   is unexpectedly missing or null.
+         */
+        fun creditsCharged(): Long = creditsCharged.getRequired("creditsCharged")
+
+        /**
+         * Verified posts in reading order. An empty list costs nothing.
+         *
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or
+         *   is unexpectedly missing or null.
+         */
+        fun drafts(): List<VerifiedDraft> = drafts.getRequired("drafts")
+
+        /**
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or
+         *   is unexpectedly missing or null.
+         */
+        fun generated(): Boolean = generated.getRequired("generated")
+
+        /**
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or
+         *   is unexpectedly missing or null.
+         */
+        fun step(): Step = step.getRequired("step")
+
+        /**
+         * Scores before the rewrite, for the humanize step.
+         *
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+         */
+        fun before(): Optional<OriginalScores> = before.getOptional("before")
+
+        /** @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type. */
+        fun fallbackReason(): Optional<FallbackReason> =
+            fallbackReason.getOptional("fallbackReason")
+
+        /**
+         * Returns the raw JSON value of [creditsCharged].
+         *
+         * Unlike [creditsCharged], this method doesn't throw if the JSON field has an unexpected
+         * type.
+         */
+        @JsonProperty("creditsCharged")
+        @ExcludeMissing
+        fun _creditsCharged(): JsonField<Long> = creditsCharged
+
+        /**
+         * Returns the raw JSON value of [drafts].
+         *
+         * Unlike [drafts], this method doesn't throw if the JSON field has an unexpected type.
+         */
+        @JsonProperty("drafts")
+        @ExcludeMissing
+        fun _drafts(): JsonField<List<VerifiedDraft>> = drafts
+
+        /**
+         * Returns the raw JSON value of [generated].
+         *
+         * Unlike [generated], this method doesn't throw if the JSON field has an unexpected type.
+         */
+        @JsonProperty("generated") @ExcludeMissing fun _generated(): JsonField<Boolean> = generated
+
+        /**
+         * Returns the raw JSON value of [step].
+         *
+         * Unlike [step], this method doesn't throw if the JSON field has an unexpected type.
+         */
+        @JsonProperty("step") @ExcludeMissing fun _step(): JsonField<Step> = step
+
+        /**
+         * Returns the raw JSON value of [before].
+         *
+         * Unlike [before], this method doesn't throw if the JSON field has an unexpected type.
+         */
+        @JsonProperty("before") @ExcludeMissing fun _before(): JsonField<OriginalScores> = before
+
+        /**
+         * Returns the raw JSON value of [fallbackReason].
+         *
+         * Unlike [fallbackReason], this method doesn't throw if the JSON field has an unexpected
+         * type.
+         */
+        @JsonProperty("fallbackReason")
+        @ExcludeMissing
+        fun _fallbackReason(): JsonField<FallbackReason> = fallbackReason
+
+        @JsonAnySetter
+        private fun putAdditionalProperty(key: String, value: JsonValue) {
+            additionalProperties.put(key, value)
+        }
+
+        @JsonAnyGetter
+        @ExcludeMissing
+        fun _additionalProperties(): Map<String, JsonValue> =
+            Collections.unmodifiableMap(additionalProperties)
+
+        fun toBuilder() = Builder().from(this)
+
+        companion object {
+
+            /**
+             * Returns a mutable builder for constructing an instance of [ComposeWritingResult].
+             *
+             * The following fields are required:
+             * ```java
+             * .creditsCharged()
+             * .drafts()
+             * .generated()
+             * .step()
+             * ```
+             */
+            @JvmStatic fun builder() = Builder()
+        }
+
+        /** A builder for [ComposeWritingResult]. */
+        class Builder internal constructor() {
+
+            private var creditsCharged: JsonField<Long>? = null
+            private var drafts: JsonField<MutableList<VerifiedDraft>>? = null
+            private var generated: JsonField<Boolean>? = null
+            private var step: JsonField<Step>? = null
+            private var before: JsonField<OriginalScores> = JsonMissing.of()
+            private var fallbackReason: JsonField<FallbackReason> = JsonMissing.of()
+            private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
+
+            @JvmSynthetic
+            internal fun from(composeWritingResult: ComposeWritingResult) = apply {
+                creditsCharged = composeWritingResult.creditsCharged
+                drafts = composeWritingResult.drafts.map { it.toMutableList() }
+                generated = composeWritingResult.generated
+                step = composeWritingResult.step
+                before = composeWritingResult.before
+                fallbackReason = composeWritingResult.fallbackReason
+                additionalProperties = composeWritingResult.additionalProperties.toMutableMap()
+            }
+
+            fun creditsCharged(creditsCharged: Long) = creditsCharged(JsonField.of(creditsCharged))
+
+            /** Sets [Builder.creditsCharged] to an arbitrary JSON value. */
+            fun creditsCharged(creditsCharged: JsonField<Long>) = apply {
+                this.creditsCharged = creditsCharged
+            }
+
+            /** Verified posts in reading order. An empty list costs nothing. */
+            fun drafts(drafts: List<VerifiedDraft>) = drafts(JsonField.of(drafts))
+
+            /** Sets [Builder.drafts] to an arbitrary JSON value. */
+            fun drafts(drafts: JsonField<List<VerifiedDraft>>) = apply {
+                this.drafts = drafts.map { it.toMutableList() }
+            }
+
+            /**
+             * Adds a single [VerifiedDraft] to [drafts].
+             *
+             * @throws IllegalStateException if the field was previously set to a non-list.
+             */
+            fun addDraft(draft: VerifiedDraft) = apply {
+                drafts =
+                    (drafts ?: JsonField.of(mutableListOf())).also {
+                        checkKnown("drafts", it).add(draft)
+                    }
+            }
+
+            fun generated(generated: Boolean) = generated(JsonField.of(generated))
+
+            /** Sets [Builder.generated] to an arbitrary JSON value. */
+            fun generated(generated: JsonField<Boolean>) = apply { this.generated = generated }
+
+            fun step(step: Step) = step(JsonField.of(step))
+
+            /** Sets [Builder.step] to an arbitrary JSON value. */
+            fun step(step: JsonField<Step>) = apply { this.step = step }
+
+            /** Scores before the rewrite, for the humanize step. */
+            fun before(before: OriginalScores) = before(JsonField.of(before))
+
+            /** Sets [Builder.before] to an arbitrary JSON value. */
+            fun before(before: JsonField<OriginalScores>) = apply { this.before = before }
+
+            fun fallbackReason(fallbackReason: FallbackReason) =
+                fallbackReason(JsonField.of(fallbackReason))
+
+            /** Sets [Builder.fallbackReason] to an arbitrary JSON value. */
+            fun fallbackReason(fallbackReason: JsonField<FallbackReason>) = apply {
+                this.fallbackReason = fallbackReason
+            }
+
+            fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
+                this.additionalProperties.clear()
+                putAllAdditionalProperties(additionalProperties)
+            }
+
+            fun putAdditionalProperty(key: String, value: JsonValue) = apply {
+                additionalProperties.put(key, value)
+            }
+
+            fun putAllAdditionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
+                this.additionalProperties.putAll(additionalProperties)
+            }
+
+            fun removeAdditionalProperty(key: String) = apply { additionalProperties.remove(key) }
+
+            fun removeAllAdditionalProperties(keys: Set<String>) = apply {
+                keys.forEach(::removeAdditionalProperty)
+            }
+
+            /**
+             * Returns an immutable instance of [ComposeWritingResult].
+             *
+             * Further updates to this [Builder] will not mutate the returned instance.
+             *
+             * The following fields are required:
+             * ```java
+             * .creditsCharged()
+             * .drafts()
+             * .generated()
+             * .step()
+             * ```
+             *
+             * @throws IllegalStateException if any required field is unset.
+             */
+            fun build(): ComposeWritingResult =
+                ComposeWritingResult(
+                    checkRequired("creditsCharged", creditsCharged),
+                    checkRequired("drafts", drafts).map { it.toImmutable() },
+                    checkRequired("generated", generated),
+                    checkRequired("step", step),
+                    before,
+                    fallbackReason,
+                    additionalProperties.toMutableMap(),
+                )
+        }
+
+        private var validated: Boolean = false
+
+        /**
+         * Validates that the types of all values in this object match their expected types
+         * recursively.
+         *
+         * This method is _not_ forwards compatible with new types from the API for existing fields.
+         *
+         * @throws XTwitterScraperInvalidDataException if any value type in this object doesn't
+         *   match its expected type.
+         */
+        fun validate(): ComposeWritingResult = apply {
+            if (validated) {
+                return@apply
+            }
+
+            creditsCharged()
+            drafts().forEach { it.validate() }
+            generated()
+            step().validate()
+            before().ifPresent { it.validate() }
+            fallbackReason().ifPresent { it.validate() }
+            validated = true
+        }
+
+        fun isValid(): Boolean =
+            try {
+                validate()
+                true
+            } catch (e: XTwitterScraperInvalidDataException) {
+                false
+            }
+
+        @JvmSynthetic
+        internal fun validity(): Int =
+            (if (creditsCharged.asKnown().isPresent) 1 else 0) +
+                (drafts.asKnown().getOrNull()?.sumOf { it.validity() } ?: 0) +
+                (if (generated.asKnown().isPresent) 1 else 0) +
+                (step.asKnown().getOrNull()?.validity() ?: 0) +
+                (before.asKnown().getOrNull()?.validity() ?: 0) +
+                (fallbackReason.asKnown().getOrNull()?.validity() ?: 0)
+
+        class Step @JsonCreator private constructor(private val value: JsonField<String>) : Enum {
+
+            /** Returns this class instance's raw value. */
+            @com.fasterxml.jackson.annotation.JsonValue fun _value(): JsonField<String> = value
+
+            companion object {
+
+                @JvmField val REPLY = of("reply")
+
+                @JvmField val QUOTE = of("quote")
+
+                @JvmField val HUMANIZE = of("humanize")
+
+                @JvmField val THREAD = of("thread")
+
+                @JvmField val HOOKS = of("hooks")
+
+                @JvmStatic fun of(value: String) = Step(JsonField.of(value))
+            }
+
+            /** An enum containing [Step]'s known values. */
+            enum class Known {
+                REPLY,
+                QUOTE,
+                HUMANIZE,
+                THREAD,
+                HOOKS,
+            }
+
+            /**
+             * An enum containing [Step]'s known values, as well as an [_UNKNOWN] member.
+             *
+             * An instance of [Step] can contain an unknown value in a couple of cases:
+             * - It was deserialized from data that doesn't match any known member. For example, if
+             *   the SDK is on an older version than the API, then the API may respond with new
+             *   members that the SDK is unaware of.
+             * - It was constructed with an arbitrary value using the [of] method.
+             */
+            enum class Value {
+                REPLY,
+                QUOTE,
+                HUMANIZE,
+                THREAD,
+                HOOKS,
+                /** An enum member indicating that [Step] was instantiated with an unknown value. */
+                _UNKNOWN,
+            }
+
+            /**
+             * Returns an enum member corresponding to this class instance's value, or
+             * [Value._UNKNOWN] if the class was instantiated with an unknown value.
+             */
+            fun value(): Value =
+                when (this) {
+                    REPLY -> Value.REPLY
+                    QUOTE -> Value.QUOTE
+                    HUMANIZE -> Value.HUMANIZE
+                    THREAD -> Value.THREAD
+                    HOOKS -> Value.HOOKS
+                    else -> Value._UNKNOWN
+                }
+
+            /**
+             * Returns an enum member corresponding to this class instance's value.
+             *
+             * @throws XTwitterScraperInvalidDataException if this class instance's value is a not a
+             *   known member.
+             */
+            fun known(): Known =
+                when (this) {
+                    REPLY -> Known.REPLY
+                    QUOTE -> Known.QUOTE
+                    HUMANIZE -> Known.HUMANIZE
+                    THREAD -> Known.THREAD
+                    HOOKS -> Known.HOOKS
+                    else -> throw XTwitterScraperInvalidDataException("Unknown Step: $value")
+                }
+
+            /**
+             * Returns this class instance's primitive wire representation.
+             *
+             * @throws XTwitterScraperInvalidDataException if this class instance's value does not
+             *   have the expected primitive type.
+             */
+            fun asString(): String =
+                _value().asString().orElseThrow {
+                    XTwitterScraperInvalidDataException("Value is not a String")
+                }
+
+            private var validated: Boolean = false
+
+            /**
+             * Validates that the types of all values in this object match their expected types
+             * recursively.
+             *
+             * This method is _not_ forwards compatible with new types from the API for existing
+             * fields.
+             *
+             * @throws XTwitterScraperInvalidDataException if any value type in this object doesn't
+             *   match its expected type.
+             */
+            fun validate(): Step = apply {
+                if (validated) {
+                    return@apply
+                }
+
+                known()
+                validated = true
+            }
+
+            fun isValid(): Boolean =
+                try {
+                    validate()
+                    true
+                } catch (e: XTwitterScraperInvalidDataException) {
+                    false
+                }
+
+            @JvmSynthetic internal fun validity(): Int = if (value() == Value._UNKNOWN) 0 else 1
+
+            override fun equals(other: Any?): Boolean {
+                if (this === other) {
+                    return true
+                }
+
+                return other is Step && value == other.value
+            }
+
+            override fun hashCode() = value.hashCode()
+
+            override fun toString() = value.toString()
+        }
+
+        class FallbackReason
+        @JsonCreator
+        private constructor(private val value: JsonField<String>) : Enum {
+
+            /** Returns this class instance's raw value. */
+            @com.fasterxml.jackson.annotation.JsonValue fun _value(): JsonField<String> = value
+
+            companion object {
+
+                @JvmField val UNCONFIGURED = of("unconfigured")
+
+                @JvmField val INFERENCE_UNAVAILABLE = of("inference_unavailable")
+
+                @JvmField val DETECTOR_UNAVAILABLE = of("detector_unavailable")
+
+                @JvmField val VOICE_GATE_UNAVAILABLE = of("voice_gate_unavailable")
+
+                @JvmField val ALL_CANDIDATES_REJECTED = of("all_candidates_rejected")
+
+                @JvmStatic fun of(value: String) = FallbackReason(JsonField.of(value))
+            }
+
+            /** An enum containing [FallbackReason]'s known values. */
+            enum class Known {
+                UNCONFIGURED,
+                INFERENCE_UNAVAILABLE,
+                DETECTOR_UNAVAILABLE,
+                VOICE_GATE_UNAVAILABLE,
+                ALL_CANDIDATES_REJECTED,
+            }
+
+            /**
+             * An enum containing [FallbackReason]'s known values, as well as an [_UNKNOWN] member.
+             *
+             * An instance of [FallbackReason] can contain an unknown value in a couple of cases:
+             * - It was deserialized from data that doesn't match any known member. For example, if
+             *   the SDK is on an older version than the API, then the API may respond with new
+             *   members that the SDK is unaware of.
+             * - It was constructed with an arbitrary value using the [of] method.
+             */
+            enum class Value {
+                UNCONFIGURED,
+                INFERENCE_UNAVAILABLE,
+                DETECTOR_UNAVAILABLE,
+                VOICE_GATE_UNAVAILABLE,
+                ALL_CANDIDATES_REJECTED,
+                /**
+                 * An enum member indicating that [FallbackReason] was instantiated with an unknown
+                 * value.
+                 */
+                _UNKNOWN,
+            }
+
+            /**
+             * Returns an enum member corresponding to this class instance's value, or
+             * [Value._UNKNOWN] if the class was instantiated with an unknown value.
+             */
+            fun value(): Value =
+                when (this) {
+                    UNCONFIGURED -> Value.UNCONFIGURED
+                    INFERENCE_UNAVAILABLE -> Value.INFERENCE_UNAVAILABLE
+                    DETECTOR_UNAVAILABLE -> Value.DETECTOR_UNAVAILABLE
+                    VOICE_GATE_UNAVAILABLE -> Value.VOICE_GATE_UNAVAILABLE
+                    ALL_CANDIDATES_REJECTED -> Value.ALL_CANDIDATES_REJECTED
+                    else -> Value._UNKNOWN
+                }
+
+            /**
+             * Returns an enum member corresponding to this class instance's value.
+             *
+             * @throws XTwitterScraperInvalidDataException if this class instance's value is a not a
+             *   known member.
+             */
+            fun known(): Known =
+                when (this) {
+                    UNCONFIGURED -> Known.UNCONFIGURED
+                    INFERENCE_UNAVAILABLE -> Known.INFERENCE_UNAVAILABLE
+                    DETECTOR_UNAVAILABLE -> Known.DETECTOR_UNAVAILABLE
+                    VOICE_GATE_UNAVAILABLE -> Known.VOICE_GATE_UNAVAILABLE
+                    ALL_CANDIDATES_REJECTED -> Known.ALL_CANDIDATES_REJECTED
+                    else ->
+                        throw XTwitterScraperInvalidDataException("Unknown FallbackReason: $value")
+                }
+
+            /**
+             * Returns this class instance's primitive wire representation.
+             *
+             * @throws XTwitterScraperInvalidDataException if this class instance's value does not
+             *   have the expected primitive type.
+             */
+            fun asString(): String =
+                _value().asString().orElseThrow {
+                    XTwitterScraperInvalidDataException("Value is not a String")
+                }
+
+            private var validated: Boolean = false
+
+            /**
+             * Validates that the types of all values in this object match their expected types
+             * recursively.
+             *
+             * This method is _not_ forwards compatible with new types from the API for existing
+             * fields.
+             *
+             * @throws XTwitterScraperInvalidDataException if any value type in this object doesn't
+             *   match its expected type.
+             */
+            fun validate(): FallbackReason = apply {
+                if (validated) {
+                    return@apply
+                }
+
+                known()
+                validated = true
+            }
+
+            fun isValid(): Boolean =
+                try {
+                    validate()
+                    true
+                } catch (e: XTwitterScraperInvalidDataException) {
+                    false
+                }
+
+            @JvmSynthetic internal fun validity(): Int = if (value() == Value._UNKNOWN) 0 else 1
+
+            override fun equals(other: Any?): Boolean {
+                if (this === other) {
+                    return true
+                }
+
+                return other is FallbackReason && value == other.value
+            }
+
+            override fun hashCode() = value.hashCode()
+
+            override fun toString() = value.toString()
+        }
+
+        override fun equals(other: Any?): Boolean {
+            if (this === other) {
+                return true
+            }
+
+            return other is ComposeWritingResult &&
+                creditsCharged == other.creditsCharged &&
+                drafts == other.drafts &&
+                generated == other.generated &&
+                step == other.step &&
+                before == other.before &&
+                fallbackReason == other.fallbackReason &&
+                additionalProperties == other.additionalProperties
+        }
+
+        private val hashCode: Int by lazy {
+            Objects.hash(
+                creditsCharged,
+                drafts,
+                generated,
+                step,
+                before,
+                fallbackReason,
+                additionalProperties,
+            )
+        }
+
+        override fun hashCode(): Int = hashCode
+
+        override fun toString() =
+            "ComposeWritingResult{creditsCharged=$creditsCharged, drafts=$drafts, generated=$generated, step=$step, before=$before, fallbackReason=$fallbackReason, additionalProperties=$additionalProperties}"
+    }
+
+    /**
+     * Verified compose, generate or refine drafts with ranking details. Drafts that fail a check
+     * are left out. The request costs 1 credit if you receive any drafts. If every draft fails,
+     * drafts is empty and you pay nothing.
+     */
+    class ComposeGenerationResult
+    @JsonCreator(mode = JsonCreator.Mode.DISABLED)
+    private constructor(
+        private val creditsCharged: JsonField<Long>,
+        private val drafts: JsonField<List<VerifiedDraft>>,
+        private val generated: JsonField<Boolean>,
+        private val nextStep: JsonField<String>,
+        private val fallbackReason: JsonField<String>,
+        private val additionalProperties: MutableMap<String, JsonValue>,
+    ) {
+
+        @JsonCreator
+        private constructor(
+            @JsonProperty("creditsCharged")
+            @ExcludeMissing
+            creditsCharged: JsonField<Long> = JsonMissing.of(),
+            @JsonProperty("drafts")
+            @ExcludeMissing
+            drafts: JsonField<List<VerifiedDraft>> = JsonMissing.of(),
+            @JsonProperty("generated")
+            @ExcludeMissing
+            generated: JsonField<Boolean> = JsonMissing.of(),
+            @JsonProperty("nextStep")
+            @ExcludeMissing
+            nextStep: JsonField<String> = JsonMissing.of(),
+            @JsonProperty("fallbackReason")
+            @ExcludeMissing
+            fallbackReason: JsonField<String> = JsonMissing.of(),
+        ) : this(creditsCharged, drafts, generated, nextStep, fallbackReason, mutableMapOf())
+
+        /**
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or
+         *   is unexpectedly missing or null.
+         */
+        fun creditsCharged(): Long = creditsCharged.getRequired("creditsCharged")
+
+        /**
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or
+         *   is unexpectedly missing or null.
+         */
+        fun drafts(): List<VerifiedDraft> = drafts.getRequired("drafts")
+
+        /**
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or
+         *   is unexpectedly missing or null.
+         */
+        fun generated(): Boolean = generated.getRequired("generated")
+
+        /**
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or
+         *   is unexpectedly missing or null.
+         */
+        fun nextStep(): String = nextStep.getRequired("nextStep")
+
+        /** @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type. */
+        fun fallbackReason(): Optional<String> = fallbackReason.getOptional("fallbackReason")
+
+        /**
+         * Returns the raw JSON value of [creditsCharged].
+         *
+         * Unlike [creditsCharged], this method doesn't throw if the JSON field has an unexpected
+         * type.
+         */
+        @JsonProperty("creditsCharged")
+        @ExcludeMissing
+        fun _creditsCharged(): JsonField<Long> = creditsCharged
+
+        /**
+         * Returns the raw JSON value of [drafts].
+         *
+         * Unlike [drafts], this method doesn't throw if the JSON field has an unexpected type.
+         */
+        @JsonProperty("drafts")
+        @ExcludeMissing
+        fun _drafts(): JsonField<List<VerifiedDraft>> = drafts
+
+        /**
+         * Returns the raw JSON value of [generated].
+         *
+         * Unlike [generated], this method doesn't throw if the JSON field has an unexpected type.
+         */
+        @JsonProperty("generated") @ExcludeMissing fun _generated(): JsonField<Boolean> = generated
+
+        /**
+         * Returns the raw JSON value of [nextStep].
+         *
+         * Unlike [nextStep], this method doesn't throw if the JSON field has an unexpected type.
+         */
+        @JsonProperty("nextStep") @ExcludeMissing fun _nextStep(): JsonField<String> = nextStep
+
+        /**
+         * Returns the raw JSON value of [fallbackReason].
+         *
+         * Unlike [fallbackReason], this method doesn't throw if the JSON field has an unexpected
+         * type.
+         */
+        @JsonProperty("fallbackReason")
+        @ExcludeMissing
+        fun _fallbackReason(): JsonField<String> = fallbackReason
+
+        @JsonAnySetter
+        private fun putAdditionalProperty(key: String, value: JsonValue) {
+            additionalProperties.put(key, value)
+        }
+
+        @JsonAnyGetter
+        @ExcludeMissing
+        fun _additionalProperties(): Map<String, JsonValue> =
+            Collections.unmodifiableMap(additionalProperties)
+
+        fun toBuilder() = Builder().from(this)
+
+        companion object {
+
+            /**
+             * Returns a mutable builder for constructing an instance of [ComposeGenerationResult].
+             *
+             * The following fields are required:
+             * ```java
+             * .creditsCharged()
+             * .drafts()
+             * .generated()
+             * .nextStep()
+             * ```
+             */
+            @JvmStatic fun builder() = Builder()
+        }
+
+        /** A builder for [ComposeGenerationResult]. */
+        class Builder internal constructor() {
+
+            private var creditsCharged: JsonField<Long>? = null
+            private var drafts: JsonField<MutableList<VerifiedDraft>>? = null
+            private var generated: JsonField<Boolean>? = null
+            private var nextStep: JsonField<String>? = null
+            private var fallbackReason: JsonField<String> = JsonMissing.of()
+            private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
+
+            @JvmSynthetic
+            internal fun from(composeGenerationResult: ComposeGenerationResult) = apply {
+                creditsCharged = composeGenerationResult.creditsCharged
+                drafts = composeGenerationResult.drafts.map { it.toMutableList() }
+                generated = composeGenerationResult.generated
+                nextStep = composeGenerationResult.nextStep
+                fallbackReason = composeGenerationResult.fallbackReason
+                additionalProperties = composeGenerationResult.additionalProperties.toMutableMap()
+            }
+
+            fun creditsCharged(creditsCharged: Long) = creditsCharged(JsonField.of(creditsCharged))
+
+            /** Sets [Builder.creditsCharged] to an arbitrary JSON value. */
+            fun creditsCharged(creditsCharged: JsonField<Long>) = apply {
+                this.creditsCharged = creditsCharged
+            }
+
+            fun drafts(drafts: List<VerifiedDraft>) = drafts(JsonField.of(drafts))
+
+            /** Sets [Builder.drafts] to an arbitrary JSON value. */
+            fun drafts(drafts: JsonField<List<VerifiedDraft>>) = apply {
+                this.drafts = drafts.map { it.toMutableList() }
+            }
+
+            /**
+             * Adds a single [VerifiedDraft] to [drafts].
+             *
+             * @throws IllegalStateException if the field was previously set to a non-list.
+             */
+            fun addDraft(draft: VerifiedDraft) = apply {
+                drafts =
+                    (drafts ?: JsonField.of(mutableListOf())).also {
+                        checkKnown("drafts", it).add(draft)
+                    }
+            }
+
+            fun generated(generated: Boolean) = generated(JsonField.of(generated))
+
+            /** Sets [Builder.generated] to an arbitrary JSON value. */
+            fun generated(generated: JsonField<Boolean>) = apply { this.generated = generated }
+
+            fun nextStep(nextStep: String) = nextStep(JsonField.of(nextStep))
+
+            /** Sets [Builder.nextStep] to an arbitrary JSON value. */
+            fun nextStep(nextStep: JsonField<String>) = apply { this.nextStep = nextStep }
+
+            fun fallbackReason(fallbackReason: String) =
+                fallbackReason(JsonField.of(fallbackReason))
+
+            /** Sets [Builder.fallbackReason] to an arbitrary JSON value. */
+            fun fallbackReason(fallbackReason: JsonField<String>) = apply {
+                this.fallbackReason = fallbackReason
+            }
+
+            fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
+                this.additionalProperties.clear()
+                putAllAdditionalProperties(additionalProperties)
+            }
+
+            fun putAdditionalProperty(key: String, value: JsonValue) = apply {
+                additionalProperties.put(key, value)
+            }
+
+            fun putAllAdditionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
+                this.additionalProperties.putAll(additionalProperties)
+            }
+
+            fun removeAdditionalProperty(key: String) = apply { additionalProperties.remove(key) }
+
+            fun removeAllAdditionalProperties(keys: Set<String>) = apply {
+                keys.forEach(::removeAdditionalProperty)
+            }
+
+            /**
+             * Returns an immutable instance of [ComposeGenerationResult].
+             *
+             * Further updates to this [Builder] will not mutate the returned instance.
+             *
+             * The following fields are required:
+             * ```java
+             * .creditsCharged()
+             * .drafts()
+             * .generated()
+             * .nextStep()
+             * ```
+             *
+             * @throws IllegalStateException if any required field is unset.
+             */
+            fun build(): ComposeGenerationResult =
+                ComposeGenerationResult(
+                    checkRequired("creditsCharged", creditsCharged),
+                    checkRequired("drafts", drafts).map { it.toImmutable() },
+                    checkRequired("generated", generated),
+                    checkRequired("nextStep", nextStep),
+                    fallbackReason,
+                    additionalProperties.toMutableMap(),
+                )
+        }
+
+        private var validated: Boolean = false
+
+        /**
+         * Validates that the types of all values in this object match their expected types
+         * recursively.
+         *
+         * This method is _not_ forwards compatible with new types from the API for existing fields.
+         *
+         * @throws XTwitterScraperInvalidDataException if any value type in this object doesn't
+         *   match its expected type.
+         */
+        fun validate(): ComposeGenerationResult = apply {
+            if (validated) {
+                return@apply
+            }
+
+            creditsCharged()
+            drafts().forEach { it.validate() }
+            generated()
+            nextStep()
+            fallbackReason()
+            validated = true
+        }
+
+        fun isValid(): Boolean =
+            try {
+                validate()
+                true
+            } catch (e: XTwitterScraperInvalidDataException) {
+                false
+            }
+
+        @JvmSynthetic
+        internal fun validity(): Int =
+            (if (creditsCharged.asKnown().isPresent) 1 else 0) +
+                (drafts.asKnown().getOrNull()?.sumOf { it.validity() } ?: 0) +
+                (if (generated.asKnown().isPresent) 1 else 0) +
+                (if (nextStep.asKnown().isPresent) 1 else 0) +
+                (if (fallbackReason.asKnown().isPresent) 1 else 0)
+
+        override fun equals(other: Any?): Boolean {
+            if (this === other) {
+                return true
+            }
+
+            return other is ComposeGenerationResult &&
+                creditsCharged == other.creditsCharged &&
+                drafts == other.drafts &&
+                generated == other.generated &&
+                nextStep == other.nextStep &&
+                fallbackReason == other.fallbackReason &&
+                additionalProperties == other.additionalProperties
+        }
+
+        private val hashCode: Int by lazy {
+            Objects.hash(
+                creditsCharged,
+                drafts,
+                generated,
+                nextStep,
+                fallbackReason,
+                additionalProperties,
+            )
+        }
+
+        override fun hashCode(): Int = hashCode
+
+        override fun toString() =
+            "ComposeGenerationResult{creditsCharged=$creditsCharged, drafts=$drafts, generated=$generated, nextStep=$nextStep, fallbackReason=$fallbackReason, additionalProperties=$additionalProperties}"
+    }
+
+    /** A draft that passed the voice check and all three detectors. */
+    class VerifiedDraft
+    @JsonCreator(mode = JsonCreator.Mode.DISABLED)
+    private constructor(
+        private val detectorScores: JsonField<DetectorScores>,
+        private val humanScore: JsonField<Double>,
+        private val text: JsonField<String>,
+        private val voiceGate: JsonField<VoiceGate>,
+        private val additionalProperties: MutableMap<String, JsonValue>,
+    ) {
+
+        @JsonCreator
+        private constructor(
+            @JsonProperty("detectorScores")
+            @ExcludeMissing
+            detectorScores: JsonField<DetectorScores> = JsonMissing.of(),
+            @JsonProperty("humanScore")
+            @ExcludeMissing
+            humanScore: JsonField<Double> = JsonMissing.of(),
+            @JsonProperty("text") @ExcludeMissing text: JsonField<String> = JsonMissing.of(),
+            @JsonProperty("voiceGate")
+            @ExcludeMissing
+            voiceGate: JsonField<VoiceGate> = JsonMissing.of(),
+        ) : this(detectorScores, humanScore, text, voiceGate, mutableMapOf())
+
+        /**
+         * Each detector gives a score out of 100.
+         *
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or
+         *   is unexpectedly missing or null.
+         */
+        fun detectorScores(): DetectorScores = detectorScores.getRequired("detectorScores")
+
+        /**
+         * Combined score for the verified draft, from 55 to 100.
+         *
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or
+         *   is unexpectedly missing or null.
+         */
+        fun humanScore(): Double = humanScore.getRequired("humanScore")
+
+        /**
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or
+         *   is unexpectedly missing or null.
+         */
+        fun text(): String = text.getRequired("text")
+
+        /**
+         * The voice check's verdict on this draft.
+         *
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or
+         *   is unexpectedly missing or null.
+         */
+        fun voiceGate(): VoiceGate = voiceGate.getRequired("voiceGate")
+
+        /**
+         * Returns the raw JSON value of [detectorScores].
+         *
+         * Unlike [detectorScores], this method doesn't throw if the JSON field has an unexpected
+         * type.
+         */
+        @JsonProperty("detectorScores")
+        @ExcludeMissing
+        fun _detectorScores(): JsonField<DetectorScores> = detectorScores
+
+        /**
+         * Returns the raw JSON value of [humanScore].
+         *
+         * Unlike [humanScore], this method doesn't throw if the JSON field has an unexpected type.
+         */
+        @JsonProperty("humanScore")
+        @ExcludeMissing
+        fun _humanScore(): JsonField<Double> = humanScore
+
+        /**
+         * Returns the raw JSON value of [text].
+         *
+         * Unlike [text], this method doesn't throw if the JSON field has an unexpected type.
+         */
+        @JsonProperty("text") @ExcludeMissing fun _text(): JsonField<String> = text
+
+        /**
+         * Returns the raw JSON value of [voiceGate].
+         *
+         * Unlike [voiceGate], this method doesn't throw if the JSON field has an unexpected type.
+         */
+        @JsonProperty("voiceGate")
+        @ExcludeMissing
+        fun _voiceGate(): JsonField<VoiceGate> = voiceGate
+
+        @JsonAnySetter
+        private fun putAdditionalProperty(key: String, value: JsonValue) {
+            additionalProperties.put(key, value)
+        }
+
+        @JsonAnyGetter
+        @ExcludeMissing
+        fun _additionalProperties(): Map<String, JsonValue> =
+            Collections.unmodifiableMap(additionalProperties)
+
+        fun toBuilder() = Builder().from(this)
+
+        companion object {
+
+            /**
+             * Returns a mutable builder for constructing an instance of [VerifiedDraft].
+             *
+             * The following fields are required:
+             * ```java
+             * .detectorScores()
+             * .humanScore()
+             * .text()
+             * .voiceGate()
+             * ```
+             */
+            @JvmStatic fun builder() = Builder()
+        }
+
+        /** A builder for [VerifiedDraft]. */
+        class Builder internal constructor() {
+
+            private var detectorScores: JsonField<DetectorScores>? = null
+            private var humanScore: JsonField<Double>? = null
+            private var text: JsonField<String>? = null
+            private var voiceGate: JsonField<VoiceGate>? = null
+            private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
+
+            @JvmSynthetic
+            internal fun from(verifiedDraft: VerifiedDraft) = apply {
+                detectorScores = verifiedDraft.detectorScores
+                humanScore = verifiedDraft.humanScore
+                text = verifiedDraft.text
+                voiceGate = verifiedDraft.voiceGate
+                additionalProperties = verifiedDraft.additionalProperties.toMutableMap()
+            }
+
+            /** Each detector gives a score out of 100. */
+            fun detectorScores(detectorScores: DetectorScores) =
+                detectorScores(JsonField.of(detectorScores))
+
+            /** Sets [Builder.detectorScores] to an arbitrary JSON value. */
+            fun detectorScores(detectorScores: JsonField<DetectorScores>) = apply {
+                this.detectorScores = detectorScores
+            }
+
+            /** Combined score for the verified draft, from 55 to 100. */
+            fun humanScore(humanScore: Double) = humanScore(JsonField.of(humanScore))
+
+            /** Sets [Builder.humanScore] to an arbitrary JSON value. */
+            fun humanScore(humanScore: JsonField<Double>) = apply { this.humanScore = humanScore }
+
+            fun text(text: String) = text(JsonField.of(text))
+
+            /** Sets [Builder.text] to an arbitrary JSON value. */
+            fun text(text: JsonField<String>) = apply { this.text = text }
+
+            /** The voice check's verdict on this draft. */
+            fun voiceGate(voiceGate: VoiceGate) = voiceGate(JsonField.of(voiceGate))
+
+            /** Sets [Builder.voiceGate] to an arbitrary JSON value. */
+            fun voiceGate(voiceGate: JsonField<VoiceGate>) = apply { this.voiceGate = voiceGate }
+
+            fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
+                this.additionalProperties.clear()
+                putAllAdditionalProperties(additionalProperties)
+            }
+
+            fun putAdditionalProperty(key: String, value: JsonValue) = apply {
+                additionalProperties.put(key, value)
+            }
+
+            fun putAllAdditionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
+                this.additionalProperties.putAll(additionalProperties)
+            }
+
+            fun removeAdditionalProperty(key: String) = apply { additionalProperties.remove(key) }
+
+            fun removeAllAdditionalProperties(keys: Set<String>) = apply {
+                keys.forEach(::removeAdditionalProperty)
+            }
+
+            /**
+             * Returns an immutable instance of [VerifiedDraft].
+             *
+             * Further updates to this [Builder] will not mutate the returned instance.
+             *
+             * The following fields are required:
+             * ```java
+             * .detectorScores()
+             * .humanScore()
+             * .text()
+             * .voiceGate()
+             * ```
+             *
+             * @throws IllegalStateException if any required field is unset.
+             */
+            fun build(): VerifiedDraft =
+                VerifiedDraft(
+                    checkRequired("detectorScores", detectorScores),
+                    checkRequired("humanScore", humanScore),
+                    checkRequired("text", text),
+                    checkRequired("voiceGate", voiceGate),
+                    additionalProperties.toMutableMap(),
+                )
+        }
+
+        private var validated: Boolean = false
+
+        /**
+         * Validates that the types of all values in this object match their expected types
+         * recursively.
+         *
+         * This method is _not_ forwards compatible with new types from the API for existing fields.
+         *
+         * @throws XTwitterScraperInvalidDataException if any value type in this object doesn't
+         *   match its expected type.
+         */
+        fun validate(): VerifiedDraft = apply {
+            if (validated) {
+                return@apply
+            }
+
+            detectorScores().validate()
+            humanScore()
+            text()
+            voiceGate().validate()
+            validated = true
+        }
+
+        fun isValid(): Boolean =
+            try {
+                validate()
+                true
+            } catch (e: XTwitterScraperInvalidDataException) {
+                false
+            }
+
+        @JvmSynthetic
+        internal fun validity(): Int =
+            (detectorScores.asKnown().getOrNull()?.validity() ?: 0) +
+                (if (humanScore.asKnown().isPresent) 1 else 0) +
+                (if (text.asKnown().isPresent) 1 else 0) +
+                (voiceGate.asKnown().getOrNull()?.validity() ?: 0)
+
+        /** The voice check's verdict on this draft. */
+        class VoiceGate
+        @JsonCreator(mode = JsonCreator.Mode.DISABLED)
+        private constructor(
+            private val passed: JsonValue,
+            private val score: JsonField<Double>,
+            private val additionalProperties: MutableMap<String, JsonValue>,
+        ) {
+
+            @JsonCreator
+            private constructor(
+                @JsonProperty("passed") @ExcludeMissing passed: JsonValue = JsonMissing.of(),
+                @JsonProperty("score") @ExcludeMissing score: JsonField<Double> = JsonMissing.of(),
+            ) : this(passed, score, mutableMapOf())
+
+            /**
+             * Expected to always return the following:
+             * ```java
+             * JsonValue.from(true)
+             * ```
+             */
+            @JsonProperty("passed") @ExcludeMissing fun _passed(): JsonValue = passed
+
+            /**
+             * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type
+             *   or is unexpectedly missing or null.
+             */
+            fun score(): Double = score.getRequired("score")
+
+            /**
+             * Returns the raw JSON value of [score].
+             *
+             * Unlike [score], this method doesn't throw if the JSON field has an unexpected type.
+             */
+            @JsonProperty("score") @ExcludeMissing fun _score(): JsonField<Double> = score
+
+            @JsonAnySetter
+            private fun putAdditionalProperty(key: String, value: JsonValue) {
+                additionalProperties.put(key, value)
+            }
+
+            @JsonAnyGetter
+            @ExcludeMissing
+            fun _additionalProperties(): Map<String, JsonValue> =
+                Collections.unmodifiableMap(additionalProperties)
+
+            fun toBuilder() = Builder().from(this)
+
+            companion object {
+
+                /**
+                 * Returns a mutable builder for constructing an instance of [VoiceGate].
+                 *
+                 * The following fields are required:
+                 * ```java
+                 * .score()
+                 * ```
+                 */
+                @JvmStatic fun builder() = Builder()
+            }
+
+            /** A builder for [VoiceGate]. */
+            class Builder internal constructor() {
+
+                private var passed: JsonValue = JsonValue.from(true)
+                private var score: JsonField<Double>? = null
+                private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
+
+                @JvmSynthetic
+                internal fun from(voiceGate: VoiceGate) = apply {
+                    passed = voiceGate.passed
+                    score = voiceGate.score
+                    additionalProperties = voiceGate.additionalProperties.toMutableMap()
+                }
+
+                /**
+                 * Sets the field to an arbitrary JSON value.
+                 *
+                 * Defaults to the following:
+                 * ```java
+                 * JsonValue.from(true)
+                 * ```
+                 */
+                fun passed(passed: JsonValue) = apply { this.passed = passed }
+
+                fun score(score: Double) = score(JsonField.of(score))
+
+                /** Sets [Builder.score] to an arbitrary JSON value. */
+                fun score(score: JsonField<Double>) = apply { this.score = score }
+
+                fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
+                    this.additionalProperties.clear()
+                    putAllAdditionalProperties(additionalProperties)
+                }
+
+                fun putAdditionalProperty(key: String, value: JsonValue) = apply {
+                    additionalProperties.put(key, value)
+                }
+
+                fun putAllAdditionalProperties(additionalProperties: Map<String, JsonValue>) =
+                    apply {
+                        this.additionalProperties.putAll(additionalProperties)
+                    }
+
+                fun removeAdditionalProperty(key: String) = apply {
+                    additionalProperties.remove(key)
+                }
+
+                fun removeAllAdditionalProperties(keys: Set<String>) = apply {
+                    keys.forEach(::removeAdditionalProperty)
+                }
+
+                /**
+                 * Returns an immutable instance of [VoiceGate].
+                 *
+                 * Further updates to this [Builder] will not mutate the returned instance.
+                 *
+                 * The following fields are required:
+                 * ```java
+                 * .score()
+                 * ```
+                 *
+                 * @throws IllegalStateException if any required field is unset.
+                 */
+                fun build(): VoiceGate =
+                    VoiceGate(
+                        passed,
+                        checkRequired("score", score),
+                        additionalProperties.toMutableMap(),
+                    )
+            }
+
+            private var validated: Boolean = false
+
+            /**
+             * Validates that the types of all values in this object match their expected types
+             * recursively.
+             *
+             * This method is _not_ forwards compatible with new types from the API for existing
+             * fields.
+             *
+             * @throws XTwitterScraperInvalidDataException if any value type in this object doesn't
+             *   match its expected type.
+             */
+            fun validate(): VoiceGate = apply {
+                if (validated) {
+                    return@apply
+                }
+
+                _passed().let {
+                    if (it != JsonValue.from(true)) {
+                        throw XTwitterScraperInvalidDataException(
+                            "'passed' is invalid, received $it"
+                        )
+                    }
+                }
+                score()
+                validated = true
+            }
+
+            fun isValid(): Boolean =
+                try {
+                    validate()
+                    true
+                } catch (e: XTwitterScraperInvalidDataException) {
+                    false
+                }
+
+            @JvmSynthetic
+            internal fun validity(): Int =
+                passed.let { if (it == JsonValue.from(true)) 1 else 0 } +
+                    (if (score.asKnown().isPresent) 1 else 0)
+
+            override fun equals(other: Any?): Boolean {
+                if (this === other) {
+                    return true
+                }
+
+                return other is VoiceGate &&
+                    passed == other.passed &&
+                    score == other.score &&
+                    additionalProperties == other.additionalProperties
+            }
+
+            private val hashCode: Int by lazy { Objects.hash(passed, score, additionalProperties) }
+
+            override fun hashCode(): Int = hashCode
+
+            override fun toString() =
+                "VoiceGate{passed=$passed, score=$score, additionalProperties=$additionalProperties}"
+        }
+
+        override fun equals(other: Any?): Boolean {
+            if (this === other) {
+                return true
+            }
+
+            return other is VerifiedDraft &&
+                detectorScores == other.detectorScores &&
+                humanScore == other.humanScore &&
+                text == other.text &&
+                voiceGate == other.voiceGate &&
+                additionalProperties == other.additionalProperties
+        }
+
+        private val hashCode: Int by lazy {
+            Objects.hash(detectorScores, humanScore, text, voiceGate, additionalProperties)
+        }
+
+        override fun hashCode(): Int = hashCode
+
+        override fun toString() =
+            "VerifiedDraft{detectorScores=$detectorScores, humanScore=$humanScore, text=$text, voiceGate=$voiceGate, additionalProperties=$additionalProperties}"
+    }
+
+    /** Scores before the rewrite, for the humanize step. */
+    class OriginalScores
+    @JsonCreator(mode = JsonCreator.Mode.DISABLED)
+    private constructor(
+        private val detectorScores: JsonField<DetectorScores>,
+        private val humanScore: JsonField<Double>,
+        private val additionalProperties: MutableMap<String, JsonValue>,
+    ) {
+
+        @JsonCreator
+        private constructor(
+            @JsonProperty("detectorScores")
+            @ExcludeMissing
+            detectorScores: JsonField<DetectorScores> = JsonMissing.of(),
+            @JsonProperty("humanScore")
+            @ExcludeMissing
+            humanScore: JsonField<Double> = JsonMissing.of(),
+        ) : this(detectorScores, humanScore, mutableMapOf())
+
+        /**
+         * Each detector gives a score out of 100.
+         *
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or
+         *   is unexpectedly missing or null.
+         */
+        fun detectorScores(): DetectorScores = detectorScores.getRequired("detectorScores")
+
+        /**
+         * Combined detector score out of 100.
+         *
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or
+         *   is unexpectedly missing or null.
+         */
+        fun humanScore(): Double = humanScore.getRequired("humanScore")
+
+        /**
+         * Returns the raw JSON value of [detectorScores].
+         *
+         * Unlike [detectorScores], this method doesn't throw if the JSON field has an unexpected
+         * type.
+         */
+        @JsonProperty("detectorScores")
+        @ExcludeMissing
+        fun _detectorScores(): JsonField<DetectorScores> = detectorScores
+
+        /**
+         * Returns the raw JSON value of [humanScore].
+         *
+         * Unlike [humanScore], this method doesn't throw if the JSON field has an unexpected type.
+         */
+        @JsonProperty("humanScore")
+        @ExcludeMissing
+        fun _humanScore(): JsonField<Double> = humanScore
+
+        @JsonAnySetter
+        private fun putAdditionalProperty(key: String, value: JsonValue) {
+            additionalProperties.put(key, value)
+        }
+
+        @JsonAnyGetter
+        @ExcludeMissing
+        fun _additionalProperties(): Map<String, JsonValue> =
+            Collections.unmodifiableMap(additionalProperties)
+
+        fun toBuilder() = Builder().from(this)
+
+        companion object {
+
+            /**
+             * Returns a mutable builder for constructing an instance of [OriginalScores].
+             *
+             * The following fields are required:
+             * ```java
+             * .detectorScores()
+             * .humanScore()
+             * ```
+             */
+            @JvmStatic fun builder() = Builder()
+        }
+
+        /** A builder for [OriginalScores]. */
+        class Builder internal constructor() {
+
+            private var detectorScores: JsonField<DetectorScores>? = null
+            private var humanScore: JsonField<Double>? = null
+            private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
+
+            @JvmSynthetic
+            internal fun from(originalScores: OriginalScores) = apply {
+                detectorScores = originalScores.detectorScores
+                humanScore = originalScores.humanScore
+                additionalProperties = originalScores.additionalProperties.toMutableMap()
+            }
+
+            /** Each detector gives a score out of 100. */
+            fun detectorScores(detectorScores: DetectorScores) =
+                detectorScores(JsonField.of(detectorScores))
+
+            /** Sets [Builder.detectorScores] to an arbitrary JSON value. */
+            fun detectorScores(detectorScores: JsonField<DetectorScores>) = apply {
+                this.detectorScores = detectorScores
+            }
+
+            /** Combined detector score out of 100. */
+            fun humanScore(humanScore: Double) = humanScore(JsonField.of(humanScore))
+
+            /** Sets [Builder.humanScore] to an arbitrary JSON value. */
+            fun humanScore(humanScore: JsonField<Double>) = apply { this.humanScore = humanScore }
+
+            fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
+                this.additionalProperties.clear()
+                putAllAdditionalProperties(additionalProperties)
+            }
+
+            fun putAdditionalProperty(key: String, value: JsonValue) = apply {
+                additionalProperties.put(key, value)
+            }
+
+            fun putAllAdditionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
+                this.additionalProperties.putAll(additionalProperties)
+            }
+
+            fun removeAdditionalProperty(key: String) = apply { additionalProperties.remove(key) }
+
+            fun removeAllAdditionalProperties(keys: Set<String>) = apply {
+                keys.forEach(::removeAdditionalProperty)
+            }
+
+            /**
+             * Returns an immutable instance of [OriginalScores].
+             *
+             * Further updates to this [Builder] will not mutate the returned instance.
+             *
+             * The following fields are required:
+             * ```java
+             * .detectorScores()
+             * .humanScore()
+             * ```
+             *
+             * @throws IllegalStateException if any required field is unset.
+             */
+            fun build(): OriginalScores =
+                OriginalScores(
+                    checkRequired("detectorScores", detectorScores),
+                    checkRequired("humanScore", humanScore),
+                    additionalProperties.toMutableMap(),
+                )
+        }
+
+        private var validated: Boolean = false
+
+        /**
+         * Validates that the types of all values in this object match their expected types
+         * recursively.
+         *
+         * This method is _not_ forwards compatible with new types from the API for existing fields.
+         *
+         * @throws XTwitterScraperInvalidDataException if any value type in this object doesn't
+         *   match its expected type.
+         */
+        fun validate(): OriginalScores = apply {
+            if (validated) {
+                return@apply
+            }
+
+            detectorScores().validate()
+            humanScore()
+            validated = true
+        }
+
+        fun isValid(): Boolean =
+            try {
+                validate()
+                true
+            } catch (e: XTwitterScraperInvalidDataException) {
+                false
+            }
+
+        @JvmSynthetic
+        internal fun validity(): Int =
+            (detectorScores.asKnown().getOrNull()?.validity() ?: 0) +
+                (if (humanScore.asKnown().isPresent) 1 else 0)
+
+        override fun equals(other: Any?): Boolean {
+            if (this === other) {
+                return true
+            }
+
+            return other is OriginalScores &&
+                detectorScores == other.detectorScores &&
+                humanScore == other.humanScore &&
+                additionalProperties == other.additionalProperties
+        }
+
+        private val hashCode: Int by lazy {
+            Objects.hash(detectorScores, humanScore, additionalProperties)
+        }
+
+        override fun hashCode(): Int = hashCode
+
+        override fun toString() =
+            "OriginalScores{detectorScores=$detectorScores, humanScore=$humanScore, additionalProperties=$additionalProperties}"
+    }
+
+    /** Each detector gives a score out of 100. */
+    class DetectorScores
+    @JsonCreator(mode = JsonCreator.Mode.DISABLED)
+    private constructor(
+        private val deberta: JsonField<Double>,
+        private val modernbert: JsonField<Double>,
+        private val roberta: JsonField<Double>,
+        private val additionalProperties: MutableMap<String, JsonValue>,
+    ) {
+
+        @JsonCreator
+        private constructor(
+            @JsonProperty("deberta") @ExcludeMissing deberta: JsonField<Double> = JsonMissing.of(),
+            @JsonProperty("modernbert")
+            @ExcludeMissing
+            modernbert: JsonField<Double> = JsonMissing.of(),
+            @JsonProperty("roberta") @ExcludeMissing roberta: JsonField<Double> = JsonMissing.of(),
+        ) : this(deberta, modernbert, roberta, mutableMapOf())
+
+        /**
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or
+         *   is unexpectedly missing or null.
+         */
+        fun deberta(): Double = deberta.getRequired("deberta")
+
+        /**
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or
+         *   is unexpectedly missing or null.
+         */
+        fun modernbert(): Double = modernbert.getRequired("modernbert")
+
+        /**
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or
+         *   is unexpectedly missing or null.
+         */
+        fun roberta(): Double = roberta.getRequired("roberta")
+
+        /**
+         * Returns the raw JSON value of [deberta].
+         *
+         * Unlike [deberta], this method doesn't throw if the JSON field has an unexpected type.
+         */
+        @JsonProperty("deberta") @ExcludeMissing fun _deberta(): JsonField<Double> = deberta
+
+        /**
+         * Returns the raw JSON value of [modernbert].
+         *
+         * Unlike [modernbert], this method doesn't throw if the JSON field has an unexpected type.
+         */
+        @JsonProperty("modernbert")
+        @ExcludeMissing
+        fun _modernbert(): JsonField<Double> = modernbert
+
+        /**
+         * Returns the raw JSON value of [roberta].
+         *
+         * Unlike [roberta], this method doesn't throw if the JSON field has an unexpected type.
+         */
+        @JsonProperty("roberta") @ExcludeMissing fun _roberta(): JsonField<Double> = roberta
+
+        @JsonAnySetter
+        private fun putAdditionalProperty(key: String, value: JsonValue) {
+            additionalProperties.put(key, value)
+        }
+
+        @JsonAnyGetter
+        @ExcludeMissing
+        fun _additionalProperties(): Map<String, JsonValue> =
+            Collections.unmodifiableMap(additionalProperties)
+
+        fun toBuilder() = Builder().from(this)
+
+        companion object {
+
+            /**
+             * Returns a mutable builder for constructing an instance of [DetectorScores].
+             *
+             * The following fields are required:
+             * ```java
+             * .deberta()
+             * .modernbert()
+             * .roberta()
+             * ```
+             */
+            @JvmStatic fun builder() = Builder()
+        }
+
+        /** A builder for [DetectorScores]. */
+        class Builder internal constructor() {
+
+            private var deberta: JsonField<Double>? = null
+            private var modernbert: JsonField<Double>? = null
+            private var roberta: JsonField<Double>? = null
+            private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
+
+            @JvmSynthetic
+            internal fun from(detectorScores: DetectorScores) = apply {
+                deberta = detectorScores.deberta
+                modernbert = detectorScores.modernbert
+                roberta = detectorScores.roberta
+                additionalProperties = detectorScores.additionalProperties.toMutableMap()
+            }
+
+            fun deberta(deberta: Double) = deberta(JsonField.of(deberta))
+
+            /** Sets [Builder.deberta] to an arbitrary JSON value. */
+            fun deberta(deberta: JsonField<Double>) = apply { this.deberta = deberta }
+
+            fun modernbert(modernbert: Double) = modernbert(JsonField.of(modernbert))
+
+            /** Sets [Builder.modernbert] to an arbitrary JSON value. */
+            fun modernbert(modernbert: JsonField<Double>) = apply { this.modernbert = modernbert }
+
+            fun roberta(roberta: Double) = roberta(JsonField.of(roberta))
+
+            /** Sets [Builder.roberta] to an arbitrary JSON value. */
+            fun roberta(roberta: JsonField<Double>) = apply { this.roberta = roberta }
+
+            fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
+                this.additionalProperties.clear()
+                putAllAdditionalProperties(additionalProperties)
+            }
+
+            fun putAdditionalProperty(key: String, value: JsonValue) = apply {
+                additionalProperties.put(key, value)
+            }
+
+            fun putAllAdditionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
+                this.additionalProperties.putAll(additionalProperties)
+            }
+
+            fun removeAdditionalProperty(key: String) = apply { additionalProperties.remove(key) }
+
+            fun removeAllAdditionalProperties(keys: Set<String>) = apply {
+                keys.forEach(::removeAdditionalProperty)
+            }
+
+            /**
+             * Returns an immutable instance of [DetectorScores].
+             *
+             * Further updates to this [Builder] will not mutate the returned instance.
+             *
+             * The following fields are required:
+             * ```java
+             * .deberta()
+             * .modernbert()
+             * .roberta()
+             * ```
+             *
+             * @throws IllegalStateException if any required field is unset.
+             */
+            fun build(): DetectorScores =
+                DetectorScores(
+                    checkRequired("deberta", deberta),
+                    checkRequired("modernbert", modernbert),
+                    checkRequired("roberta", roberta),
+                    additionalProperties.toMutableMap(),
+                )
+        }
+
+        private var validated: Boolean = false
+
+        /**
+         * Validates that the types of all values in this object match their expected types
+         * recursively.
+         *
+         * This method is _not_ forwards compatible with new types from the API for existing fields.
+         *
+         * @throws XTwitterScraperInvalidDataException if any value type in this object doesn't
+         *   match its expected type.
+         */
+        fun validate(): DetectorScores = apply {
+            if (validated) {
+                return@apply
+            }
+
+            deberta()
+            modernbert()
+            roberta()
+            validated = true
+        }
+
+        fun isValid(): Boolean =
+            try {
+                validate()
+                true
+            } catch (e: XTwitterScraperInvalidDataException) {
+                false
+            }
+
+        @JvmSynthetic
+        internal fun validity(): Int =
+            (if (deberta.asKnown().isPresent) 1 else 0) +
+                (if (modernbert.asKnown().isPresent) 1 else 0) +
+                (if (roberta.asKnown().isPresent) 1 else 0)
+
+        override fun equals(other: Any?): Boolean {
+            if (this === other) {
+                return true
+            }
+
+            return other is DetectorScores &&
+                deberta == other.deberta &&
+                modernbert == other.modernbert &&
+                roberta == other.roberta &&
+                additionalProperties == other.additionalProperties
+        }
+
+        private val hashCode: Int by lazy {
+            Objects.hash(deberta, modernbert, roberta, additionalProperties)
+        }
+
+        override fun hashCode(): Int = hashCode
+
+        override fun toString() =
+            "DetectorScores{deberta=$deberta, modernbert=$modernbert, roberta=$roberta, additionalProperties=$additionalProperties}"
     }
 }
