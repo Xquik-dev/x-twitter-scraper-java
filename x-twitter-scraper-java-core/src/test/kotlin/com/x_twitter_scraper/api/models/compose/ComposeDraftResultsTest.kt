@@ -218,6 +218,33 @@ internal class ComposeDraftResultsTest {
     }
 
     @Test
+    fun anEmptyRefinementWithTheFreeGuidanceStaysAGenerationResult() {
+        val guidance = List(20) { "\"Guidance $it\"" }.joinToString()
+
+        val response =
+            read(
+                """
+                {
+                  "compositionGuidance": [$guidance],
+                  "examplePatterns": [],
+                  "creditsCharged": 0,
+                  "drafts": [],
+                  "fallbackReason": "detector_unavailable",
+                  "generated": false,
+                  "intentUrl": "https://x.com/intent/tweet?text=Query%20plans",
+                  "nextStep": "Refine the topic."
+                }
+                """
+            )
+
+        val generation = response.validate().asGenerationResult()
+        assertThat(response.isRefineResult()).isFalse()
+        assertThat(generation.drafts()).isEmpty()
+        assertThat(generation.fallbackReason()).contains("detector_unavailable")
+        assertThat(generation._additionalProperties()).containsKey("compositionGuidance")
+    }
+
+    @Test
     fun generatedDraftsWithManyStyleExamplesStayAGenerationResult() {
         val examples = List(50) { "\"Example $it\"" }.joinToString()
 

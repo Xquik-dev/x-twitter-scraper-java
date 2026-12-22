@@ -266,20 +266,9 @@ private constructor(
         override fun ObjectCodec.deserialize(node: JsonNode): ComposeCreateResponse {
             val json = JsonValue.fromJsonNode(node)
 
-            // An empty compose, generate or refine result repeats the free guidance, which would
-            // outscore its drafts in the best match below.
-            if (node.has("generated")) {
-                val drafts =
-                    if (node.has("step")) {
-                        tryDeserialize(node, jacksonTypeRef<ComposeWritingResult>())?.let {
-                            ComposeCreateResponse(writingResult = it, _json = json)
-                        }
-                    } else {
-                        tryDeserialize(node, jacksonTypeRef<ComposeGenerationResult>())?.let {
-                            ComposeCreateResponse(generationResult = it, _json = json)
-                        }
-                    }
-                return drafts ?: ComposeCreateResponse(_json = json)
+            val holdsDrafts = node.has("generated")
+            if (holdsDrafts) {
+                return deserializeDrafts(node, json)
             }
 
             val bestMatches =
@@ -302,6 +291,23 @@ private constructor(
                 1 -> bestMatches.single()
                 else -> bestMatches.firstOrNull { it.isValid() } ?: bestMatches.first()
             }
+        }
+
+        private fun ObjectCodec.deserializeDrafts(
+            node: JsonNode,
+            json: JsonValue,
+        ): ComposeCreateResponse {
+            val drafts =
+                if (node.has("step")) {
+                    tryDeserialize(node, jacksonTypeRef<ComposeWritingResult>())?.let {
+                        ComposeCreateResponse(writingResult = it, _json = json)
+                    }
+                } else {
+                    tryDeserialize(node, jacksonTypeRef<ComposeGenerationResult>())?.let {
+                        ComposeCreateResponse(generationResult = it, _json = json)
+                    }
+                }
+            return drafts ?: ComposeCreateResponse(_json = json)
         }
     }
 
