@@ -66,6 +66,40 @@ internal class TweetServiceSpecExampleTest {
     }
 
     @Test
+    fun listReadsTheIdsABatchCouldNotReturn() {
+        stubFor(
+            get(urlPathEqualTo("/x/tweets"))
+                .willReturn(
+                    okJson(
+                        """
+                        {
+                          "tweets": [],
+                          "has_next_page": false,
+                          "next_cursor": "",
+                          "failed_ids": ["1234567891"],
+                          "unprocessed_ids": ["1234567892"]
+                        }
+                        """
+                            .trimIndent()
+                    )
+                )
+        )
+        val params = TweetListParams.builder().ids("1234567891,1234567892").build()
+
+        val response = client.x().tweets().list(params)
+        val asyncResponse = asyncClient.x().tweets().list(params).get()
+
+        verify(
+            2,
+            getRequestedFor(urlPathEqualTo("/x/tweets"))
+                .withQueryParam("ids", equalTo("1234567891,1234567892")),
+        )
+        assertThat(asyncResponse).isEqualTo(response)
+        assertThat(response.failedIds().get()).containsExactly("1234567891")
+        assertThat(response.unprocessedIds().get()).containsExactly("1234567892")
+    }
+
+    @Test
     fun checkRepostParsesTheSpecExample() {
         stubFor(
             get(urlPathEqualTo("/x/tweets/1234567890/retweeters/check"))
