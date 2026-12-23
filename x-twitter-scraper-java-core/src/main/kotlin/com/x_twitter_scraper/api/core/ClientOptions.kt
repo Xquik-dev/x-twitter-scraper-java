@@ -456,7 +456,8 @@ private constructor(
          * .httpClient()
          * ```
          *
-         * @throws IllegalStateException if any required field is unset.
+         * @throws IllegalStateException if any required field is unset or HTTP headers reject a
+         *   credential.
          */
         fun build(): ClientOptions {
             val httpClient = checkRequired("httpClient", httpClient)
@@ -507,8 +508,8 @@ private constructor(
                 timeout,
                 maxRetries,
                 logLevel,
-                apiKey,
-                bearerToken,
+                checkCredential("apiKey", apiKey),
+                checkCredential("bearerToken", bearerToken),
             )
         }
     }

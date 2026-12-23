@@ -16,6 +16,13 @@ fun <T : Any> checkRequired(name: String, value: T?): T =
     checkNotNull(value) { "`$name` is required, but was not set" }
 
 @JvmSynthetic
+internal fun checkCredential(name: String, value: String?): String? = value?.trim().also {
+    check(it == null || it.all { char -> char in ' '..'~' }) {
+        "`$name` contains a line break or another character that HTTP headers reject"
+    }
+}
+
+@JvmSynthetic
 internal fun checkExactlyOne(
     firstName: String,
     first: MultipartField<*>,
