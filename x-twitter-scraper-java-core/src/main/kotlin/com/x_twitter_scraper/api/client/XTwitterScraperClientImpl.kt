@@ -127,7 +127,7 @@ class XTwitterScraperClientImpl(private val clientOptions: ClientOptions) : XTwi
     /** AI tweet composition, drafts, writing styles, and radar */
     override fun radar(): RadarService = radar
 
-    /** X account monitoring with 1-second checks */
+    /** X account, keyword and post monitoring */
     override fun monitors(): MonitorService = monitors
 
     /** Activity events from monitored accounts */
@@ -256,7 +256,7 @@ class XTwitterScraperClientImpl(private val clientOptions: ClientOptions) : XTwi
         /** AI tweet composition, drafts, writing styles, and radar */
         override fun radar(): RadarService.WithRawResponse = radar
 
-        /** X account monitoring with 1-second checks */
+        /** X account, keyword and post monitoring */
         override fun monitors(): MonitorService.WithRawResponse = monitors
 
         /** Activity events from monitored accounts */

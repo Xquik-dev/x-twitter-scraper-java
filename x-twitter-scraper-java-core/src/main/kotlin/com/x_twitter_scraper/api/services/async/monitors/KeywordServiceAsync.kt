@@ -20,7 +20,7 @@ import com.x_twitter_scraper.api.models.monitors.keywords.KeywordUpdateResponse
 import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
 
-/** X account monitoring with 1-second checks */
+/** X account, keyword and post monitoring */
 interface KeywordServiceAsync {
 
     /**
@@ -36,9 +36,10 @@ interface KeywordServiceAsync {
     fun withOptions(modifier: Consumer<ClientOptions.Builder>): KeywordServiceAsync
 
     /**
-     * Creates a keyword monitor. Keyword monitors are unlimited. Active monitors check every 1
-     * second and cost 30 credits per hour. Events and webhook deliveries are included. Creation
-     * requires available credits for the first hourly charge.
+     * Creates a keyword monitor. Keyword monitors are unlimited. X limits search, so a keyword
+     * monitor can take an hour or more between checks. Active monitors cost 30 credits per hour.
+     * Events and webhook deliveries are included. Creation requires available credits for the first
+     * hourly charge.
      */
     fun create(params: KeywordCreateParams): CompletableFuture<KeywordCreateResponse> =
         create(params, RequestOptions.none())

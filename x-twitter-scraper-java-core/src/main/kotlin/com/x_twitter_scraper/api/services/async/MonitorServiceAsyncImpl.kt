@@ -37,7 +37,7 @@ import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
 import kotlin.jvm.optionals.getOrNull
 
-/** X account monitoring with 1-second checks */
+/** X account, keyword and post monitoring */
 class MonitorServiceAsyncImpl internal constructor(private val clientOptions: ClientOptions) :
     MonitorServiceAsync {
 
@@ -54,10 +54,10 @@ class MonitorServiceAsyncImpl internal constructor(private val clientOptions: Cl
     override fun withOptions(modifier: Consumer<ClientOptions.Builder>): MonitorServiceAsync =
         MonitorServiceAsyncImpl(clientOptions.toBuilder().apply(modifier::accept).build())
 
-    /** X account monitoring with 1-second checks */
+    /** X account, keyword and post monitoring */
     override fun keywords(): KeywordServiceAsync = keywords
 
-    /** X account monitoring with 1-second checks */
+    /** X account, keyword and post monitoring */
     override fun posts(): PostServiceAsync = posts
 
     override fun create(
@@ -117,10 +117,10 @@ class MonitorServiceAsyncImpl internal constructor(private val clientOptions: Cl
                 clientOptions.toBuilder().apply(modifier::accept).build()
             )
 
-        /** X account monitoring with 1-second checks */
+        /** X account, keyword and post monitoring */
         override fun keywords(): KeywordServiceAsync.WithRawResponse = keywords
 
-        /** X account monitoring with 1-second checks */
+        /** X account, keyword and post monitoring */
         override fun posts(): PostServiceAsync.WithRawResponse = posts
 
         private val createHandler: Handler<MonitorCreateResponse> =

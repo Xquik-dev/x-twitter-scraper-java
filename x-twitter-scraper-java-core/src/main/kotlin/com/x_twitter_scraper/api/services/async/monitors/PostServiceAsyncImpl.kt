@@ -32,7 +32,7 @@ import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
 import kotlin.jvm.optionals.getOrNull
 
-/** X account monitoring with 1-second checks */
+/** X account, keyword and post monitoring */
 class PostServiceAsyncImpl internal constructor(private val clientOptions: ClientOptions) :
     PostServiceAsync {
 
