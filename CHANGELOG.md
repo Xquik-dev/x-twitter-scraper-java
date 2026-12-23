@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.11.1 (2026-12-24)
+
+[Full changelog from v0.11.0 to v0.11.1](https://github.com/Xquik-dev/x-twitter-scraper-java/compare/v0.11.0...v0.11.1)
+
+This patch release keeps the public API identical to 0.11.0, with no methods, classes, or types added, changed, or removed. Three runtime behaviors change. `build()` throws `IllegalStateException` when an API key or bearer token contains a line break or another character that HTTP headers reject inside it, while leading and trailing white space and line breaks are ignored. HTTP logs show less detail than before, with bodies omitted and most header values and all query values shown as `██`. Path parameters that are empty, `.`, or `..` throw `XTwitterScraperInvalidDataException` before a request is sent.
 
 * Leading and trailing whitespace and line breaks on an API key or bearer token are ignored, so keys read from files work. A line break or another character rejected by HTTP headers inside the value throws `IllegalStateException` from `build()`, before any request is sent.
 * HTTP logs now emit metadata including method, path, query parameter names, status, duration, header names, and body size without bodies, show values for a fixed header list while masking other header and query values as `██` alongside `redactedHeaders`, and log error types without changing thrown exceptions.
