@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.11.0 (2026-12-22)
+## 0.11.0 (2026-12-23)
 
 [Full changelog from v0.10.3 to v0.11.0](https://github.com/Xquik-dev/x-twitter-scraper-java/compare/v0.10.3...v0.11.0)
 
@@ -35,6 +35,10 @@
 
 ### Features
 
+* `client.webhooks().replay()` and `client.async().webhooks().replay()` send `POST /webhooks/{id}/replay` with `from`, `to`, `status`, and optional `eventTypes`. The response returns `queued`.
+* `client.compose().create()` accepts the `generate`, `reply`, `quote`, `humanize`, `thread`, and `hooks` steps. Draft responses expose `writingResult()` or `generationResult()`.
+* `Community.MembersFacepile.CommunityMemberPreview.username()` reads the member preview username. Previews that carry a username and both pictures now parse as `CommunityMemberPreview` instead of an incomplete `UserProfile`.
+* `PaginatedTweets` exposes `failedIds()` and `unprocessedIds()` for posts that a batch read did not return.
 * Set `pageBudgetMs(9000L)` on `TweetListTopParams.builder()` for a 9-second wait. Use `nextCursor()` to continue a partial page.
 * Listed drafts expose `updatedAt()`.
 * Account challenges expose `challengeId()`, code submissions can return a follow-up email challenge, and failed connection attempts can include `retryAfterMs()`.
