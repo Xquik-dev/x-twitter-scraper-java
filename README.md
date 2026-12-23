@@ -336,6 +336,7 @@ System properties override environment variables.
 This Maven Central tweet scraper calls the documented Xquik Twitter scraper API.
 It is an independent X API alternative, not the official X API.
 Use this Twitter API Java SDK for typed models, builders & automatic retries.
+Manage media, webhooks & X automation with typed Java methods.
 Run blocking calls or call `client.async()` for `CompletableFuture` pipelines.
 Call the REST API directly when a Maven dependency does not fit.
 

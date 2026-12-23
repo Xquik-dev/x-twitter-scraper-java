@@ -23,7 +23,7 @@ import com.x_twitter_scraper.api.services.blocking.monitors.KeywordService
 import com.x_twitter_scraper.api.services.blocking.monitors.PostService
 import java.util.function.Consumer
 
-/** X account monitoring with 1-second checks */
+/** X account, keyword and post monitoring */
 interface MonitorService {
 
     /**
@@ -38,16 +38,16 @@ interface MonitorService {
      */
     fun withOptions(modifier: Consumer<ClientOptions.Builder>): MonitorService
 
-    /** X account monitoring with 1-second checks */
+    /** X account, keyword and post monitoring */
     fun keywords(): KeywordService
 
-    /** X account monitoring with 1-second checks */
+    /** X account, keyword and post monitoring */
     fun posts(): PostService
 
     /**
-     * Creates an account monitor. Monitors are unlimited. Active monitors check every 1 second and
-     * cost 30 credits per hour. Events and webhook deliveries are included. Creation requires
-     * available credits for the first hourly charge and username lookup.
+     * Creates an account monitor. Monitors are unlimited. Active monitors cost 30 credits per hour.
+     * Events and webhook deliveries are included. Creation requires available credits for the first
+     * hourly charge and username lookup.
      */
     fun create(params: MonitorCreateParams): MonitorCreateResponse =
         create(params, RequestOptions.none())
@@ -202,10 +202,10 @@ interface MonitorService {
          */
         fun withOptions(modifier: Consumer<ClientOptions.Builder>): MonitorService.WithRawResponse
 
-        /** X account monitoring with 1-second checks */
+        /** X account, keyword and post monitoring */
         fun keywords(): KeywordService.WithRawResponse
 
-        /** X account monitoring with 1-second checks */
+        /** X account, keyword and post monitoring */
         fun posts(): PostService.WithRawResponse
 
         /**

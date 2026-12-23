@@ -20,7 +20,7 @@ import com.x_twitter_scraper.api.models.monitors.posts.PostUpdateParams
 import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
 
-/** X account monitoring with 1-second checks */
+/** X account, keyword and post monitoring */
 interface PostServiceAsync {
 
     /**

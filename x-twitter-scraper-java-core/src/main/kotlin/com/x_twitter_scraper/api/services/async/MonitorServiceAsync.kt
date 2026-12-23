@@ -23,7 +23,7 @@ import com.x_twitter_scraper.api.services.async.monitors.PostServiceAsync
 import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
 
-/** X account monitoring with 1-second checks */
+/** X account, keyword and post monitoring */
 interface MonitorServiceAsync {
 
     /**
@@ -38,16 +38,16 @@ interface MonitorServiceAsync {
      */
     fun withOptions(modifier: Consumer<ClientOptions.Builder>): MonitorServiceAsync
 
-    /** X account monitoring with 1-second checks */
+    /** X account, keyword and post monitoring */
     fun keywords(): KeywordServiceAsync
 
-    /** X account monitoring with 1-second checks */
+    /** X account, keyword and post monitoring */
     fun posts(): PostServiceAsync
 
     /**
-     * Creates an account monitor. Monitors are unlimited. Active monitors check every 1 second and
-     * cost 30 credits per hour. Events and webhook deliveries are included. Creation requires
-     * available credits for the first hourly charge and username lookup.
+     * Creates an account monitor. Monitors are unlimited. Active monitors cost 30 credits per hour.
+     * Events and webhook deliveries are included. Creation requires available credits for the first
+     * hourly charge and username lookup.
      */
     fun create(params: MonitorCreateParams): CompletableFuture<MonitorCreateResponse> =
         create(params, RequestOptions.none())
@@ -219,10 +219,10 @@ interface MonitorServiceAsync {
             modifier: Consumer<ClientOptions.Builder>
         ): MonitorServiceAsync.WithRawResponse
 
-        /** X account monitoring with 1-second checks */
+        /** X account, keyword and post monitoring */
         fun keywords(): KeywordServiceAsync.WithRawResponse
 
-        /** X account monitoring with 1-second checks */
+        /** X account, keyword and post monitoring */
         fun posts(): PostServiceAsync.WithRawResponse
 
         /**
