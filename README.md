@@ -3,7 +3,7 @@
 [![Framer builds a tweet ticker with Xquik](https://img.youtube.com/vi/4UOSpoOoC3Y/maxresdefault.jpg)](https://youtu.be/4UOSpoOoC3Y?t=367)
 
 [Watch Framer build a tweet ticker with Xquik, from 6:07](https://youtu.be/4UOSpoOoC3Y?t=367).
-This X (Twitter) API Java SDK calls the Xquik X (Twitter) REST API.
+This Twitter API Java SDK calls the Xquik X (Twitter) REST API.
 It is a typed Java client for the Xquik X (Twitter) data API.
 
 Use this X API & X (Twitter) API alternative for Twitter search.
@@ -335,7 +335,7 @@ System properties override environment variables.
 
 This Maven Central tweet scraper calls the documented Xquik Twitter scraper API.
 It is an independent X API alternative, not the official X API.
-Use this X (Twitter) API Java SDK for typed models, builders & automatic retries.
+Use this Twitter API Java SDK for typed models, builders & automatic retries.
 Run blocking calls or call `client.async()` for `CompletableFuture` pipelines.
 Call the REST API directly when a Maven dependency does not fit.
 
@@ -532,7 +532,7 @@ Each metered operation deducts from the same shared credit balance.
 | X Article read (`GET /x/articles/{tweetId}`) | 5 credits per call | USD 0.00075 |
 | Direct messages, media uploads, and standard write actions | 10 credits per completed write (plus 10 credits for a fresh X sign-in, refunded if sign-in fails) | USD 0.0015 |
 | Tweets and replies (`POST /x/tweets`) | 30 credits text-only, plus 2 credits per started media MB | USD 0.0045 |
-| Active account, keyword, or tweet monitor | 30 credits per active monitor-hour (1-second checks for account and keyword monitors, 2 to 4 seconds for tweet monitors, webhooks included) | USD 0.0045 per hour |
+| Active account, keyword, or tweet monitor | 30 credits per active monitor-hour (webhooks included) | USD 0.0045 per hour |
 | Empty, failed, retried, or filtered-out calls | 0 credits | USD 0 |
 
 Compare X (Twitter) API cost in the [X (Twitter) API pricing guide](https://docs.xquik.com/guides/billing) or manage plans in [billing](https://dashboard.xquik.com/en/billing).
@@ -581,7 +581,7 @@ Follow the [TwitterAPI.io migration guide](https://docs.xquik.com/alternatives/t
 - [X (Twitter) scraper API & X (Twitter) MCP server](https://github.com/Xquik-dev/x-twitter-scraper) with REST, MCP & Skill setup.
 - X (Twitter) API SDKs for [TypeScript](https://github.com/Xquik-dev/x-twitter-scraper-typescript), [Python](https://github.com/Xquik-dev/x-twitter-scraper-python), [Go](https://github.com/Xquik-dev/x-twitter-scraper-go) & [Ruby](https://github.com/Xquik-dev/x-twitter-scraper-ruby).
 - More X (Twitter) API SDKs for [Kotlin](https://github.com/Xquik-dev/x-twitter-scraper-kotlin), [C#](https://github.com/Xquik-dev/x-twitter-scraper-csharp) & [PHP](https://github.com/Xquik-dev/x-twitter-scraper-php).
-- [Twitter CLI](https://github.com/Xquik-dev/x-twitter-scraper-cli), an X (Twitter) CLI for terminal workflows.
+- [Twitter CLI & X CLI](https://github.com/Xquik-dev/x-twitter-scraper-cli), an X (Twitter) CLI for terminal workflows.
 - [Twitter advanced search operators](https://github.com/Xquik-dev/x-twitter-advanced-search) with tested examples.
 - X (Twitter) agent plugins for [OpenClaw](https://github.com/Xquik-dev/tweetclaw) & [Hermes Agent](https://github.com/Xquik-dev/hermes-tweet).
 - X (Twitter) integrations for [n8n](https://github.com/Xquik-dev/n8n-nodes-xquik), [Prefect](https://github.com/Xquik-dev/prefect-xquik), [Haystack](https://github.com/Xquik-dev/xquik-haystack) & [Paperclip](https://github.com/Xquik-dev/paperclip-plugin-xquik).
