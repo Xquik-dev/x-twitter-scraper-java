@@ -373,27 +373,65 @@
     ]
   },
   {
-    "reason": "These routes return the shared PaginatedTweets model. The batch tweet route adds skipped to that model. Changing existing return types to use separate page models would break callers.",
+    "reason": "These routes return the shared PaginatedTweets model. The batch tweet route adds skipped, failed_ids and unprocessed_ids to that model. Changing existing return types to use separate page models would break callers.",
     "differences": [
+      "GET /api/v1/x/bookmarks response extra failed_ids",
       "GET /api/v1/x/bookmarks response extra skipped",
+      "GET /api/v1/x/bookmarks response extra unprocessed_ids",
+      "GET /api/v1/x/communities/search response extra failed_ids",
       "GET /api/v1/x/communities/search response extra skipped",
+      "GET /api/v1/x/communities/search response extra unprocessed_ids",
+      "GET /api/v1/x/communities/tweets response extra failed_ids",
       "GET /api/v1/x/communities/tweets response extra skipped",
+      "GET /api/v1/x/communities/tweets response extra unprocessed_ids",
+      "GET /api/v1/x/communities/{id}/media response extra failed_ids",
       "GET /api/v1/x/communities/{id}/media response extra skipped",
+      "GET /api/v1/x/communities/{id}/media response extra unprocessed_ids",
+      "GET /api/v1/x/communities/{id}/tweets response extra failed_ids",
       "GET /api/v1/x/communities/{id}/tweets response extra skipped",
+      "GET /api/v1/x/communities/{id}/tweets response extra unprocessed_ids",
+      "GET /api/v1/x/lists/{id}/tweets response extra failed_ids",
       "GET /api/v1/x/lists/{id}/tweets response extra skipped",
+      "GET /api/v1/x/lists/{id}/tweets response extra unprocessed_ids",
+      "GET /api/v1/x/timeline response extra failed_ids",
       "GET /api/v1/x/timeline response extra skipped",
+      "GET /api/v1/x/timeline response extra unprocessed_ids",
+      "GET /api/v1/x/tweets/search response extra failed_ids",
       "GET /api/v1/x/tweets/search response extra skipped",
+      "GET /api/v1/x/tweets/search response extra unprocessed_ids",
+      "GET /api/v1/x/tweets/top response extra failed_ids",
       "GET /api/v1/x/tweets/top response extra skipped",
+      "GET /api/v1/x/tweets/top response extra unprocessed_ids",
+      "GET /api/v1/x/tweets/{id}/hidden-replies response extra failed_ids",
       "GET /api/v1/x/tweets/{id}/hidden-replies response extra skipped",
+      "GET /api/v1/x/tweets/{id}/hidden-replies response extra unprocessed_ids",
+      "GET /api/v1/x/tweets/{id}/quotes response extra failed_ids",
       "GET /api/v1/x/tweets/{id}/quotes response extra skipped",
+      "GET /api/v1/x/tweets/{id}/quotes response extra unprocessed_ids",
+      "GET /api/v1/x/tweets/{id}/thread response extra failed_ids",
       "GET /api/v1/x/tweets/{id}/thread response extra skipped",
+      "GET /api/v1/x/tweets/{id}/thread response extra unprocessed_ids",
+      "GET /api/v1/x/users/{id}/articles response extra failed_ids",
       "GET /api/v1/x/users/{id}/articles response extra skipped",
+      "GET /api/v1/x/users/{id}/articles response extra unprocessed_ids",
+      "GET /api/v1/x/users/{id}/highlights response extra failed_ids",
       "GET /api/v1/x/users/{id}/highlights response extra skipped",
+      "GET /api/v1/x/users/{id}/highlights response extra unprocessed_ids",
+      "GET /api/v1/x/users/{id}/likes response extra failed_ids",
       "GET /api/v1/x/users/{id}/likes response extra skipped",
+      "GET /api/v1/x/users/{id}/likes response extra unprocessed_ids",
+      "GET /api/v1/x/users/{id}/media response extra failed_ids",
       "GET /api/v1/x/users/{id}/media response extra skipped",
+      "GET /api/v1/x/users/{id}/media response extra unprocessed_ids",
+      "GET /api/v1/x/users/{id}/mentions response extra failed_ids",
       "GET /api/v1/x/users/{id}/mentions response extra skipped",
+      "GET /api/v1/x/users/{id}/mentions response extra unprocessed_ids",
+      "GET /api/v1/x/users/{id}/replies response extra failed_ids",
       "GET /api/v1/x/users/{id}/replies response extra skipped",
-      "GET /api/v1/x/users/{id}/tweets response extra skipped"
+      "GET /api/v1/x/users/{id}/replies response extra unprocessed_ids",
+      "GET /api/v1/x/users/{id}/tweets response extra failed_ids",
+      "GET /api/v1/x/users/{id}/tweets response extra skipped",
+      "GET /api/v1/x/users/{id}/tweets response extra unprocessed_ids"
     ]
   },
   {
@@ -492,6 +530,12 @@
     "reason": "list returns the rows as JSON, so it takes only the json format. The file formats return a file, which the typed list response cannot hold.",
     "differences": [
       "GET /api/v1/activity request enum format"
+    ]
+  },
+  {
+    "reason": "The SDK sends each single-value step as a JSON constant and keeps the raw compose step getter so existing calls still compile. The check reads both as untyped, so it sees only the reply and quote values of the typed step.",
+    "differences": [
+      "POST /api/v1/compose request enum step"
     ]
   }
 ]

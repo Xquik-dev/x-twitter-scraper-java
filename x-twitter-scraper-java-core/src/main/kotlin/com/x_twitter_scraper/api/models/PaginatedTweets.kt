@@ -45,6 +45,8 @@ private constructor(
     private val skipped: JsonField<List<Skipped>>,
     private val topicFilter: JsonField<TopicFilterSummary>,
     private val imageFilter: JsonField<ImageFilterSummary>,
+    private val failedIds: JsonField<List<String>>,
+    private val unprocessedIds: JsonField<List<String>>,
     private val additionalProperties: MutableMap<String, JsonValue>,
 ) {
 
@@ -90,6 +92,12 @@ private constructor(
         @JsonProperty("imageFilter")
         @ExcludeMissing
         imageFilter: JsonField<ImageFilterSummary> = JsonMissing.of(),
+        @JsonProperty("failed_ids")
+        @ExcludeMissing
+        failedIds: JsonField<List<String>> = JsonMissing.of(),
+        @JsonProperty("unprocessed_ids")
+        @ExcludeMissing
+        unprocessedIds: JsonField<List<String>> = JsonMissing.of(),
     ) : this(
         hasNextPage,
         nextCursor,
@@ -105,6 +113,8 @@ private constructor(
         skipped,
         topicFilter,
         imageFilter,
+        failedIds,
+        unprocessedIds,
         mutableMapOf(),
     )
 
@@ -185,6 +195,22 @@ private constructor(
 
     /** @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type. */
     fun skipped(): Optional<List<Skipped>> = skipped.getOptional("skipped")
+
+    /**
+     * Requested post IDs that failed to load, in request order. They cost nothing. Retry them.
+     * Absent when every post loaded.
+     *
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+     */
+    fun failedIds(): Optional<List<String>> = failedIds.getOptional("failed_ids")
+
+    /**
+     * Requested post IDs skipped because your credits ran out, in request order. They cost nothing.
+     * Retry them after adding credits. Absent when your credits covered every post.
+     *
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+     */
+    fun unprocessedIds(): Optional<List<String>> = unprocessedIds.getOptional("unprocessed_ids")
 
     /**
      * Returns the raw JSON value of [hasNextPage].
@@ -319,6 +345,24 @@ private constructor(
     @ExcludeMissing
     fun _imageFilter(): JsonField<ImageFilterSummary> = imageFilter
 
+    /**
+     * Returns the raw JSON value of [failedIds].
+     *
+     * Unlike [failedIds], this method doesn't throw if the JSON field has an unexpected type.
+     */
+    @JsonProperty("failed_ids")
+    @ExcludeMissing
+    fun _failedIds(): JsonField<List<String>> = failedIds
+
+    /**
+     * Returns the raw JSON value of [unprocessedIds].
+     *
+     * Unlike [unprocessedIds], this method doesn't throw if the JSON field has an unexpected type.
+     */
+    @JsonProperty("unprocessed_ids")
+    @ExcludeMissing
+    fun _unprocessedIds(): JsonField<List<String>> = unprocessedIds
+
     @JsonAnySetter
     private fun putAdditionalProperty(key: String, value: JsonValue) {
         additionalProperties.put(key, value)
@@ -363,6 +407,8 @@ private constructor(
         private var skipped: JsonField<MutableList<Skipped>>? = null
         private var topicFilter: JsonField<TopicFilterSummary> = JsonMissing.of()
         private var imageFilter: JsonField<ImageFilterSummary> = JsonMissing.of()
+        private var failedIds: JsonField<MutableList<String>>? = null
+        private var unprocessedIds: JsonField<MutableList<String>>? = null
         private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
         @JvmSynthetic
@@ -381,6 +427,8 @@ private constructor(
             skipped = paginatedTweets.skipped.map { it.toMutableList() }
             topicFilter = paginatedTweets.topicFilter
             imageFilter = paginatedTweets.imageFilter
+            failedIds = paginatedTweets.failedIds.map { it.toMutableList() }
+            unprocessedIds = paginatedTweets.unprocessedIds.map { it.toMutableList() }
             additionalProperties = paginatedTweets.additionalProperties.toMutableMap()
         }
 
@@ -540,6 +588,53 @@ private constructor(
             this.imageFilter = imageFilter
         }
 
+        /**
+         * Requested post IDs that failed to load, in request order. They cost nothing. Retry them.
+         * Absent when every post loaded.
+         */
+        fun failedIds(failedIds: List<String>) = failedIds(JsonField.of(failedIds))
+
+        /** Sets [Builder.failedIds] to an arbitrary JSON value. */
+        fun failedIds(failedIds: JsonField<List<String>>) = apply {
+            this.failedIds = failedIds.map { it.toMutableList() }
+        }
+
+        /**
+         * Adds a single [String] to [failedIds].
+         *
+         * @throws IllegalStateException if the field was previously set to a non-list.
+         */
+        fun addFailedId(failedId: String) = apply {
+            failedIds =
+                (failedIds ?: JsonField.of(mutableListOf())).also {
+                    checkKnown("failedIds", it).add(failedId)
+                }
+        }
+
+        /**
+         * Requested post IDs skipped because your credits ran out, in request order. They cost
+         * nothing. Retry them after adding credits. Absent when your credits covered every post.
+         */
+        fun unprocessedIds(unprocessedIds: List<String>) =
+            unprocessedIds(JsonField.of(unprocessedIds))
+
+        /** Sets [Builder.unprocessedIds] to an arbitrary JSON value. */
+        fun unprocessedIds(unprocessedIds: JsonField<List<String>>) = apply {
+            this.unprocessedIds = unprocessedIds.map { it.toMutableList() }
+        }
+
+        /**
+         * Adds a single [String] to [unprocessedIds].
+         *
+         * @throws IllegalStateException if the field was previously set to a non-list.
+         */
+        fun addUnprocessedId(unprocessedId: String) = apply {
+            unprocessedIds =
+                (unprocessedIds ?: JsonField.of(mutableListOf())).also {
+                    checkKnown("unprocessedIds", it).add(unprocessedId)
+                }
+        }
+
         fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
             this.additionalProperties.clear()
             putAllAdditionalProperties(additionalProperties)
@@ -589,6 +684,8 @@ private constructor(
                 (skipped ?: JsonMissing.of()).map { it.toImmutable() },
                 topicFilter,
                 imageFilter,
+                (failedIds ?: JsonMissing.of()).map { it.toImmutable() },
+                (unprocessedIds ?: JsonMissing.of()).map { it.toImmutable() },
                 additionalProperties.toMutableMap(),
             )
     }
@@ -622,6 +719,8 @@ private constructor(
         skipped().ifPresent { it.forEach { it.validate() } }
         topicFilter().ifPresent { it.validate() }
         imageFilter().ifPresent { it.validate() }
+        failedIds()
+        unprocessedIds()
         validated = true
     }
 
@@ -648,7 +747,9 @@ private constructor(
             (if (windowComplete.asKnown().isPresent) 1 else 0) +
             (skipped.asKnown().getOrNull()?.sumOf { it.validity() } ?: 0) +
             (topicFilter.asKnown().getOrNull()?.validity() ?: 0) +
-            (imageFilter.asKnown().getOrNull()?.validity() ?: 0)
+            (imageFilter.asKnown().getOrNull()?.validity() ?: 0) +
+            (failedIds.asKnown().getOrNull()?.size ?: 0) +
+            (unprocessedIds.asKnown().getOrNull()?.size ?: 0)
 
     /**
      * What X shows beside a search's posts that is the same for every reader. Present on a search
@@ -1063,6 +1164,8 @@ private constructor(
             skipped == other.skipped &&
             topicFilter == other.topicFilter &&
             imageFilter == other.imageFilter &&
+            failedIds == other.failedIds &&
+            unprocessedIds == other.unprocessedIds &&
             additionalProperties == other.additionalProperties
     }
 
@@ -1082,6 +1185,8 @@ private constructor(
             skipped,
             topicFilter,
             imageFilter,
+            failedIds,
+            unprocessedIds,
             additionalProperties,
         )
     }
@@ -1089,7 +1194,7 @@ private constructor(
     override fun hashCode(): Int = hashCode
 
     override fun toString() =
-        "PaginatedTweets{hasNextPage=$hasNextPage, nextCursor=$nextCursor, nextStep=$nextStep, tweets=$tweets, filteredCount=$filteredCount, readBackTo=$readBackTo, searchContext=$searchContext, searchedQuery=$searchedQuery, hiddenTimeline=$hiddenTimeline, endReason=$endReason, windowComplete=$windowComplete, skipped=$skipped, topicFilter=$topicFilter, imageFilter=$imageFilter, additionalProperties=$additionalProperties}"
+        "PaginatedTweets{hasNextPage=$hasNextPage, nextCursor=$nextCursor, nextStep=$nextStep, tweets=$tweets, filteredCount=$filteredCount, readBackTo=$readBackTo, searchContext=$searchContext, searchedQuery=$searchedQuery, hiddenTimeline=$hiddenTimeline, endReason=$endReason, windowComplete=$windowComplete, skipped=$skipped, topicFilter=$topicFilter, imageFilter=$imageFilter, failedIds=$failedIds, unprocessedIds=$unprocessedIds, additionalProperties=$additionalProperties}"
 
     class Skipped
     @JsonCreator(mode = JsonCreator.Mode.DISABLED)

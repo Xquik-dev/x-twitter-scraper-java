@@ -2145,13 +2145,17 @@ private constructor(
             }
         }
 
-        /** A member X previews by ID & profile picture only. */
+        /**
+         * A member X previews by ID, username & profile picture. The username is absent when X
+         * sends none.
+         */
         class CommunityMemberPreview
         @JsonCreator(mode = JsonCreator.Mode.DISABLED)
         private constructor(
             private val id: JsonField<String>,
             private val profilePicture: JsonField<String>,
             private val profilePictureOriginal: JsonField<String>,
+            private val username: JsonField<String>,
             private val additionalProperties: MutableMap<String, JsonValue>,
         ) {
 
@@ -2164,7 +2168,10 @@ private constructor(
                 @JsonProperty("profilePictureOriginal")
                 @ExcludeMissing
                 profilePictureOriginal: JsonField<String> = JsonMissing.of(),
-            ) : this(id, profilePicture, profilePictureOriginal, mutableMapOf())
+                @JsonProperty("username")
+                @ExcludeMissing
+                username: JsonField<String> = JsonMissing.of(),
+            ) : this(id, profilePicture, profilePictureOriginal, username, mutableMapOf())
 
             /**
              * Numeric X user ID of the member
@@ -2188,6 +2195,13 @@ private constructor(
              */
             fun profilePictureOriginal(): Optional<String> =
                 profilePictureOriginal.getOptional("profilePictureOriginal")
+
+            /**
+             * X username of the member
+             *
+             * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+             */
+            fun username(): Optional<String> = username.getOptional("username")
 
             /**
              * Returns the raw JSON value of [id].
@@ -2215,6 +2229,14 @@ private constructor(
             @JsonProperty("profilePictureOriginal")
             @ExcludeMissing
             fun _profilePictureOriginal(): JsonField<String> = profilePictureOriginal
+
+            /**
+             * Returns the raw JSON value of [username].
+             *
+             * Unlike [username], this method doesn't throw if the JSON field has an unexpected
+             * type.
+             */
+            @JsonProperty("username") @ExcludeMissing fun _username(): JsonField<String> = username
 
             @JsonAnySetter
             private fun putAdditionalProperty(key: String, value: JsonValue) {
@@ -2248,6 +2270,7 @@ private constructor(
                 private var id: JsonField<String>? = null
                 private var profilePicture: JsonField<String> = JsonMissing.of()
                 private var profilePictureOriginal: JsonField<String> = JsonMissing.of()
+                private var username: JsonField<String> = JsonMissing.of()
                 private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
                 @JvmSynthetic
@@ -2255,6 +2278,7 @@ private constructor(
                     id = communityMemberPreview.id
                     profilePicture = communityMemberPreview.profilePicture
                     profilePictureOriginal = communityMemberPreview.profilePictureOriginal
+                    username = communityMemberPreview.username
                     additionalProperties =
                         communityMemberPreview.additionalProperties.toMutableMap()
                 }
@@ -2282,6 +2306,12 @@ private constructor(
                 fun profilePictureOriginal(profilePictureOriginal: JsonField<String>) = apply {
                     this.profilePictureOriginal = profilePictureOriginal
                 }
+
+                /** X username of the member */
+                fun username(username: String) = username(JsonField.of(username))
+
+                /** Sets [Builder.username] to an arbitrary JSON value. */
+                fun username(username: JsonField<String>) = apply { this.username = username }
 
                 fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
                     this.additionalProperties.clear()
@@ -2322,6 +2352,7 @@ private constructor(
                         checkRequired("id", id),
                         profilePicture,
                         profilePictureOriginal,
+                        username,
                         additionalProperties.toMutableMap(),
                     )
             }
@@ -2346,6 +2377,7 @@ private constructor(
                 id()
                 profilePicture()
                 profilePictureOriginal()
+                username()
                 validated = true
             }
 
@@ -2361,7 +2393,8 @@ private constructor(
             internal fun validity(): Int =
                 (if (id.asKnown().isPresent) 1 else 0) +
                     (if (profilePicture.asKnown().isPresent) 1 else 0) +
-                    (if (profilePictureOriginal.asKnown().isPresent) 1 else 0)
+                    (if (profilePictureOriginal.asKnown().isPresent) 1 else 0) +
+                    (if (username.asKnown().isPresent) 1 else 0)
 
             override fun equals(other: Any?): Boolean {
                 if (this === other) {
@@ -2372,17 +2405,24 @@ private constructor(
                     id == other.id &&
                     profilePicture == other.profilePicture &&
                     profilePictureOriginal == other.profilePictureOriginal &&
+                    username == other.username &&
                     additionalProperties == other.additionalProperties
             }
 
             private val hashCode: Int by lazy {
-                Objects.hash(id, profilePicture, profilePictureOriginal, additionalProperties)
+                Objects.hash(
+                    id,
+                    profilePicture,
+                    profilePictureOriginal,
+                    username,
+                    additionalProperties,
+                )
             }
 
             override fun hashCode(): Int = hashCode
 
             override fun toString() =
-                "CommunityMemberPreview{id=$id, profilePicture=$profilePicture, profilePictureOriginal=$profilePictureOriginal, additionalProperties=$additionalProperties}"
+                "CommunityMemberPreview{id=$id, profilePicture=$profilePicture, profilePictureOriginal=$profilePictureOriginal, username=$username, additionalProperties=$additionalProperties}"
         }
     }
 
