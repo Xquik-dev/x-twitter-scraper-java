@@ -34,7 +34,7 @@ The Xquik REST API read 45 tweets per second on 2026-10-15. That cost $0.15 per 
 Add the Gradle dependency from [Maven Central](https://central.sonatype.com/artifact/com.xquik.api/x-twitter-scraper-java).
 
 ```kotlin
-implementation("com.xquik.api:x-twitter-scraper-java:0.10.3")
+implementation("com.xquik.api:x-twitter-scraper-java:0.11.0")
 ```
 
 Or add the Maven dependency.
@@ -43,15 +43,14 @@ Or add the Maven dependency.
 <dependency>
   <groupId>com.xquik.api</groupId>
   <artifactId>x-twitter-scraper-java</artifactId>
-  <version>0.10.3</version>
+  <version>0.11.0</version>
 </dependency>
 ```
 
 ### Pin `jackson-bom` 2.22.3
 
-Version 0.10.3 depends on Jackson 2.22.1.
-Jackson 2.22.1 has [7 known advisories](https://osv.dev/list?ecosystem=Maven&q=com.fasterxml.jackson.core), including 5 high.
-Jackson 2.22.3 fixes all 7. Import its BOM to use it. Your code stays the same.
+Version 0.11.0 depends on Jackson 2.22.3, which fixes the [7 earlier Jackson 2.22.1 advisories](https://osv.dev/list?ecosystem=Maven&q=com.fasterxml.jackson.core).
+Import the BOM if another dependency brings an older Jackson module so every module stays on 2.22.3. Your code stays the same.
 
 ```kotlin
 implementation(platform("com.fasterxml.jackson:jackson-bom:2.22.3"))
@@ -98,7 +97,7 @@ System.out.println(result);
 client.close();
 ```
 
-Next, read the [Java SDK guide](https://docs.xquik.com/sdks/java), [Javadocs](https://javadoc.io/doc/com.xquik.api/x-twitter-scraper-java-core/0.10.3), [REST API reference](https://docs.xquik.com/api-reference/overview) or [MCP guide](https://docs.xquik.com/mcp/overview).
+Next, read the [Java SDK guide](https://docs.xquik.com/sdks/java), [Javadocs](https://javadoc.io/doc/com.xquik.api/x-twitter-scraper-java-core/0.11.0), [REST API reference](https://docs.xquik.com/api-reference/overview) or [MCP guide](https://docs.xquik.com/mcp/overview).
 
 ## Migrate from TwitterAPI.io in Java
 
@@ -362,10 +361,11 @@ Call the REST API directly when a Maven dependency does not fit.
 | Post, like, retweet, or follow (connected X account) | `POST /x/tweets`, `POST /x/users/{id}/follow` | `client.x().tweets()`, `client.x().users()` |
 | Send direct messages or upload media (connected X account) | `POST /x/dm/{userId}`, `POST /x/media` | `client.x().dm()`, `client.x().media()` |
 | Update a profile or manage connected X accounts | `PATCH /x/profile`, `GET /x/accounts` | `client.x().profile()`, `client.x().accounts()` |
+| Run the compose workflow for X posts, including `generate`, `reply`, `quote`, `humanize`, `thread`, and `hooks` | `POST /compose` | `client.compose().create()` |
 
-### Tasks new in the next release
+### Tasks added in 0.11.0
 
-These typed Java methods need the next release.
+These typed Java methods are included in 0.11.0.
 
 | Task | REST route | Java service |
 | --- | --- | --- |
@@ -386,6 +386,7 @@ These typed Java methods need the next release.
 | Read the account's activity log and each activity's full record | `GET /activity`, `GET /activity/{id}` | `client.activity()` |
 | Check 1 account for a search ban, a suggestion ban and reply deboosting | `GET /x/users/{id}/shadowban` | `client.x().users().retrieveShadowban()` |
 | Grade an account's newest followers by what their public profiles look like | `GET /x/users/{id}/follower-audit` | `client.x().users().retrieveFollowerAudit()` |
+| Replay matching webhook events from a time window within the last 30 days | `POST /webhooks/{id}/replay` | `client.webhooks().replay()` |
 
 ## Use async calls
 
@@ -420,10 +421,9 @@ for (Event event : page.events()) {
 }
 ```
 
-## Stream events in the next release
+## Stream monitor events
 
 `client.events().stream()` sends your monitor events as they happen.
-This method needs the next release.
 Close each stream when you finish.
 
 ```java
@@ -498,7 +498,7 @@ Binary endpoints return `HttpResponse`. Close each response after reading it.
 Every Maven Central file has a detached OpenPGP signature. Run these commands to verify the artifact.
 
 ```sh
-version=0.10.3
+version=0.11.0
 artifact="x-twitter-scraper-java-$version.jar"
 base="https://repo.maven.apache.org/maven2/com/xquik/api/x-twitter-scraper-java/$version"
 curl --fail --location --remote-name "$base/$artifact"
@@ -533,7 +533,7 @@ Each metered operation deducts from the same shared credit balance.
 | X Article read (`GET /x/articles/{tweetId}`) | 5 credits per call | USD 0.00075 |
 | Direct messages, media uploads, and standard write actions | 10 credits per completed write (plus 10 credits for a fresh X sign-in, refunded if sign-in fails) | USD 0.0015 |
 | Tweets and replies (`POST /x/tweets`) | 30 credits text-only, plus 2 credits per started media MB | USD 0.0045 |
-| Active account, keyword, or tweet monitor | 30 credits per active monitor-hour (webhooks included) | USD 0.0045 per hour |
+| Active account, keyword, or tweet monitor | 30 credits per active monitor-hour, webhooks included. Account monitors check every second. | USD 0.0045 per hour |
 | Empty, failed, retried, or filtered-out calls | 0 credits | USD 0 |
 
 Compare X (Twitter) API cost in the [X (Twitter) API pricing guide](https://docs.xquik.com/guides/billing) or manage plans in [billing](https://dashboard.xquik.com/en/billing).
