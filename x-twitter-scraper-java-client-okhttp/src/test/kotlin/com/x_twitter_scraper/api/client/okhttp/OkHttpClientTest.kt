@@ -292,6 +292,28 @@ internal class OkHttpClientTest {
         assertThat(asyncCloses).isEqualTo(1)
     }
 
+    @Test
+    fun build_rejectsAnApiKeyWithALineBreak() {
+        assertThatThrownBy {
+                XTwitterScraperOkHttpClient.builder().apiKey("synthetic\nmarker").build()
+            }
+            .isInstanceOf(IllegalStateException::class.java)
+            .hasMessageContaining("apiKey")
+            .hasMessageNotContaining("synthetic")
+    }
+
+    @Test
+    fun request_sendsAnApiKeyWithoutTheLineBreakAtItsEnd() {
+        stubFor(get(anyUrl()).willReturn(okJson("{}")))
+        val client =
+            XTwitterScraperOkHttpClient.builder().baseUrl(baseUrl).apiKey("synthetic-key\n").build()
+
+        client.account().retrieve()
+        client.close()
+
+        verify(getRequestedFor(anyUrl()).withHeader("x-api-key", equalTo("synthetic-key")))
+    }
+
     private fun requestBody(onClose: () -> Unit): HttpRequestBody =
         object : HttpRequestBody {
             override fun contentType(): String = "text/plain"
