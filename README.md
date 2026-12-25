@@ -13,7 +13,7 @@ Each call runs synchronously or returns a `CompletableFuture`.
 
 Xquik is the cheapest X (Twitter) API and Twitter scraper service per unique, delivered, filter-matching result.
 Pay-as-you-go (PAYG) top-ups cost USD 0.00015 per result (USD 0.15 per 1,000), and Business plans drop that rate to USD 0.000119 per result (USD 0.119 per 1,000).
-Empty searches, failed calls, retries, duplicates, and filtered-out rows cost 0 credits.
+Empty searches, failed requests, duplicates, and filtered-out rows cost 0 credits.
 Xquik offers no free tier on xquik.com or on marketplaces such as Apify Store and RapidAPI.
 Public reads and search run on Xquik's own infrastructure with no X (Twitter) developer account, no cookies, and no connected X account.
 Connected X accounts serve only posting and write actions.
@@ -34,7 +34,7 @@ The Xquik REST API read 45 tweets per second on 2026-10-15. That cost $0.15 per 
 Add the Gradle dependency from [Maven Central](https://central.sonatype.com/artifact/com.xquik.api/x-twitter-scraper-java).
 
 ```kotlin
-implementation("com.xquik.api:x-twitter-scraper-java:0.10.3")
+implementation("com.xquik.api:x-twitter-scraper-java:0.11.1")
 ```
 
 Or add the Maven dependency.
@@ -43,15 +43,14 @@ Or add the Maven dependency.
 <dependency>
   <groupId>com.xquik.api</groupId>
   <artifactId>x-twitter-scraper-java</artifactId>
-  <version>0.10.3</version>
+  <version>0.11.1</version>
 </dependency>
 ```
 
 ### Pin `jackson-bom` 2.22.3
 
-Version 0.10.3 depends on Jackson 2.22.1.
-Jackson 2.22.1 has [7 known advisories](https://osv.dev/list?ecosystem=Maven&q=com.fasterxml.jackson.core), including 5 high.
-Jackson 2.22.3 fixes all 7. Import its BOM to use it. Your code stays the same.
+Version 0.11.1 depends on Jackson 2.22.3.
+Import the BOM if another dependency pulls an older Jackson module so every module stays on 2.22.3. Your code stays the same.
 
 ```kotlin
 implementation(platform("com.fasterxml.jackson:jackson-bom:2.22.3"))
@@ -98,14 +97,14 @@ System.out.println(result);
 client.close();
 ```
 
-Next, read the [Java SDK guide](https://docs.xquik.com/sdks/java), [Javadocs](https://javadoc.io/doc/com.xquik.api/x-twitter-scraper-java-core/0.10.3), [REST API reference](https://docs.xquik.com/api-reference/overview) or [MCP guide](https://docs.xquik.com/mcp/overview).
+Next, read the [Java SDK guide](https://docs.xquik.com/sdks/java), [Javadocs](https://javadoc.io/doc/com.xquik.api/x-twitter-scraper-java-core/0.11.1), [REST API reference](https://docs.xquik.com/api-reference/overview) or [MCP guide](https://docs.xquik.com/mcp/overview).
 
 ## Migrate from TwitterAPI.io in Java
 
 TwitterAPI.io permanently discontinued its API on 2026-12-19 and now returns HTTP `410` (`service_discontinued`).
 Migrate TwitterAPI.io or Twitter4J Java workloads to this typed Java X (Twitter) API SDK with the same `x-api-key` authentication model and `next_cursor` pagination.
 Xquik is the cheapest active TwitterAPI.io alternative at USD 0.00015 per unique, delivered, filter-matching result.
-Empty searches, retries, failed calls, and filtered-out rows cost 0 credits.
+Empty searches, failed requests, and filtered-out rows cost 0 credits.
 
 `client.x().tweets().search()` accepts `limit`, while timeline, follower, following, and reply reads such as `client.x().users().retrieveTweets()`, `client.x().users().retrieveFollowers()`, `client.x().users().retrieveFollowing()`, and `client.x().tweets().getReplies()` accept `pageSize`.
 
@@ -362,10 +361,11 @@ Call the REST API directly when a Maven dependency does not fit.
 | Post, like, retweet, or follow (connected X account) | `POST /x/tweets`, `POST /x/users/{id}/follow` | `client.x().tweets()`, `client.x().users()` |
 | Send direct messages or upload media (connected X account) | `POST /x/dm/{userId}`, `POST /x/media` | `client.x().dm()`, `client.x().media()` |
 | Update a profile or manage connected X accounts | `PATCH /x/profile`, `GET /x/accounts` | `client.x().profile()`, `client.x().accounts()` |
+| Run the compose workflow for X posts, including `generate`, `reply`, `quote`, `humanize`, `thread`, and `hooks` | `POST /compose` | `client.compose().create()` |
 
-### Tasks new in the next release
+### Tasks added in 0.11.0 and 0.11.1
 
-These typed Java methods need the next release.
+These typed Java methods are included in 0.11.1.
 
 | Task | REST route | Java service |
 | --- | --- | --- |
@@ -386,6 +386,7 @@ These typed Java methods need the next release.
 | Read the account's activity log and each activity's full record | `GET /activity`, `GET /activity/{id}` | `client.activity()` |
 | Check 1 account for a search ban, a suggestion ban and reply deboosting | `GET /x/users/{id}/shadowban` | `client.x().users().retrieveShadowban()` |
 | Grade an account's newest followers by what their public profiles look like | `GET /x/users/{id}/follower-audit` | `client.x().users().retrieveFollowerAudit()` |
+| Replay matching webhook events from a time window within the last 30 days | `POST /webhooks/{id}/replay` | `client.webhooks().replay()` |
 
 ## Use async calls
 
@@ -420,10 +421,9 @@ for (Event event : page.events()) {
 }
 ```
 
-## Stream events in the next release
+## Stream monitor events
 
 `client.events().stream()` sends your monitor events as they happen.
-This method needs the next release.
 Close each stream when you finish.
 
 ```java
@@ -498,7 +498,7 @@ Binary endpoints return `HttpResponse`. Close each response after reading it.
 Every Maven Central file has a detached OpenPGP signature. Run these commands to verify the artifact.
 
 ```sh
-version=0.10.3
+version=0.11.1
 artifact="x-twitter-scraper-java-$version.jar"
 base="https://repo.maven.apache.org/maven2/com/xquik/api/x-twitter-scraper-java/$version"
 curl --fail --location --remote-name "$base/$artifact"
@@ -512,7 +512,7 @@ Confirm the fingerprint `6965 E561 C0AC EE32 060A B961 D203 7E41 57E6 2A59`.
 ## Pricing & plans
 
 Xquik is the cheapest X (Twitter) API and Twitter scraper service per unique, delivered, filter-matching result.
-Empty searches, failed calls, retries, duplicates, invalid input, estimates, exports, and filtered-out rows cost 0 credits.
+Empty searches, failed requests, duplicates, invalid input, estimates, exports, and filtered-out rows cost 0 credits.
 Xquik offers no free tier on xquik.com or on marketplaces such as Apify Store and RapidAPI.
 Hosted Apify Actors require a paid Apify plan.
 
@@ -534,7 +534,7 @@ Each metered operation deducts from the same shared credit balance.
 | Direct messages, media uploads, and standard write actions | 10 credits per completed write (plus 10 credits for a fresh X sign-in, refunded if sign-in fails) | USD 0.0015 |
 | Tweets and replies (`POST /x/tweets`) | 30 credits text-only, plus 2 credits per started media MB | USD 0.0045 |
 | Active account, keyword, or tweet monitor | 30 credits per active monitor-hour (webhooks included) | USD 0.0045 per hour |
-| Empty, failed, retried, or filtered-out calls | 0 credits | USD 0 |
+| Empty, failed, or filtered-out calls | 0 credits | USD 0 |
 
 Compare X (Twitter) API cost in the [X (Twitter) API pricing guide](https://docs.xquik.com/guides/billing) or manage plans in [billing](https://dashboard.xquik.com/en/billing).
 
