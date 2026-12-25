@@ -1111,6 +1111,8 @@ private constructor(
 
                 @JvmField val X_VIDEO_TOO_LARGE = of("x_video_too_large")
 
+                @JvmField val X_VIDEO_TOO_LONG = of("x_video_too_long")
+
                 @JvmField val X_WRITE_AMBIGUOUS = of("x_write_ambiguous")
 
                 @JvmField val X_WRITE_FAILED = of("x_write_failed")
@@ -1296,6 +1298,7 @@ private constructor(
                 X_USERNAME_TAKEN,
                 X_USER_LOOKUP_FAILED,
                 X_VIDEO_TOO_LARGE,
+                X_VIDEO_TOO_LONG,
                 X_WRITE_AMBIGUOUS,
                 X_WRITE_FAILED,
             }
@@ -1486,6 +1489,7 @@ private constructor(
                 X_USERNAME_TAKEN,
                 X_USER_LOOKUP_FAILED,
                 X_VIDEO_TOO_LARGE,
+                X_VIDEO_TOO_LONG,
                 X_WRITE_AMBIGUOUS,
                 X_WRITE_FAILED,
                 /**
@@ -1678,6 +1682,7 @@ private constructor(
                     X_USERNAME_TAKEN -> Value.X_USERNAME_TAKEN
                     X_USER_LOOKUP_FAILED -> Value.X_USER_LOOKUP_FAILED
                     X_VIDEO_TOO_LARGE -> Value.X_VIDEO_TOO_LARGE
+                    X_VIDEO_TOO_LONG -> Value.X_VIDEO_TOO_LONG
                     X_WRITE_AMBIGUOUS -> Value.X_WRITE_AMBIGUOUS
                     X_WRITE_FAILED -> Value.X_WRITE_FAILED
                     else -> Value._UNKNOWN
@@ -1868,6 +1873,7 @@ private constructor(
                     X_USERNAME_TAKEN -> Known.X_USERNAME_TAKEN
                     X_USER_LOOKUP_FAILED -> Known.X_USER_LOOKUP_FAILED
                     X_VIDEO_TOO_LARGE -> Known.X_VIDEO_TOO_LARGE
+                    X_VIDEO_TOO_LONG -> Known.X_VIDEO_TOO_LONG
                     X_WRITE_AMBIGUOUS -> Known.X_WRITE_AMBIGUOUS
                     X_WRITE_FAILED -> Known.X_WRITE_FAILED
                     else ->
@@ -2530,6 +2536,8 @@ private constructor(
 
                     @JvmField val X_VIDEO_TOO_LARGE = of("x_video_too_large")
 
+                    @JvmField val X_VIDEO_TOO_LONG = of("x_video_too_long")
+
                     @JvmField val X_WRITE_AMBIGUOUS = of("x_write_ambiguous")
 
                     @JvmField val X_WRITE_FAILED = of("x_write_failed")
@@ -2715,6 +2723,7 @@ private constructor(
                     X_USERNAME_TAKEN,
                     X_USER_LOOKUP_FAILED,
                     X_VIDEO_TOO_LARGE,
+                    X_VIDEO_TOO_LONG,
                     X_WRITE_AMBIGUOUS,
                     X_WRITE_FAILED,
                 }
@@ -2905,6 +2914,7 @@ private constructor(
                     X_USERNAME_TAKEN,
                     X_USER_LOOKUP_FAILED,
                     X_VIDEO_TOO_LARGE,
+                    X_VIDEO_TOO_LONG,
                     X_WRITE_AMBIGUOUS,
                     X_WRITE_FAILED,
                     /**
@@ -3096,6 +3106,7 @@ private constructor(
                         X_USERNAME_TAKEN -> Value.X_USERNAME_TAKEN
                         X_USER_LOOKUP_FAILED -> Value.X_USER_LOOKUP_FAILED
                         X_VIDEO_TOO_LARGE -> Value.X_VIDEO_TOO_LARGE
+                        X_VIDEO_TOO_LONG -> Value.X_VIDEO_TOO_LONG
                         X_WRITE_AMBIGUOUS -> Value.X_WRITE_AMBIGUOUS
                         X_WRITE_FAILED -> Value.X_WRITE_FAILED
                         else -> Value._UNKNOWN
@@ -3286,6 +3297,7 @@ private constructor(
                         X_USERNAME_TAKEN -> Known.X_USERNAME_TAKEN
                         X_USER_LOOKUP_FAILED -> Known.X_USER_LOOKUP_FAILED
                         X_VIDEO_TOO_LARGE -> Known.X_VIDEO_TOO_LARGE
+                        X_VIDEO_TOO_LONG -> Known.X_VIDEO_TOO_LONG
                         X_WRITE_AMBIGUOUS -> Known.X_WRITE_AMBIGUOUS
                         X_WRITE_FAILED -> Known.X_WRITE_FAILED
                         else -> throw XTwitterScraperInvalidDataException("Unknown Code: $value")
