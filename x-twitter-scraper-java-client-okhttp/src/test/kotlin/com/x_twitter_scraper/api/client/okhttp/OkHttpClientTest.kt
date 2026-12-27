@@ -191,6 +191,12 @@ internal class OkHttpClientTest {
 
     @Test
     fun proxyAuthenticatorReceivesCompleteChallenge() {
+        for (path in listOf("/path", "/", "/path/")) {
+            verifyProxyChallenge("http://example.com:8080$path?query=value")
+        }
+    }
+
+    private fun verifyProxyChallenge(url: String) {
         var observedProxy: Proxy? = null
         var observedRequestBody: String? = null
         var observedResponseBody: String? = null
@@ -205,7 +211,7 @@ internal class OkHttpClientTest {
         val configured = OkHttpClient.builder().proxyAuthenticator(authenticator).build()
         val request =
             Request.Builder()
-                .url("http://example.com:8080/path?query=value")
+                .url(url)
                 .post("request-body".toRequestBody())
                 .addHeader("X-Test", "value")
                 .build()
@@ -228,7 +234,7 @@ internal class OkHttpClientTest {
             assertThat(observedResponseBody).isEqualTo("challenge-body")
             assertThat(retry).isNotNull()
             assertThat(retry!!.header("Proxy-Authorization")).isEqualTo("test-only")
-            assertThat(retry.url.toString()).isEqualTo("http://example.com:8080/path?query=value")
+            assertThat(retry.url.toString()).isEqualTo(url)
         } finally {
             configured.close()
         }
