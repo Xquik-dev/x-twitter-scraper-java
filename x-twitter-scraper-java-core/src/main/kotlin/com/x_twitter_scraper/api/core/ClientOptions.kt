@@ -8,13 +8,22 @@ import com.fasterxml.jackson.databind.json.JsonMapper
 import com.x_twitter_scraper.api.core.http.AsyncStreamResponse
 import com.x_twitter_scraper.api.core.http.Headers
 import com.x_twitter_scraper.api.core.http.HttpClient
+import com.x_twitter_scraper.api.core.http.HttpRequest
+import com.x_twitter_scraper.api.core.http.HttpResponse
 import com.x_twitter_scraper.api.core.http.LoggingHttpClient
 import com.x_twitter_scraper.api.core.http.PhantomReachableClosingHttpClient
 import com.x_twitter_scraper.api.core.http.QueryParams
 import com.x_twitter_scraper.api.core.http.RetryingHttpClient
+import com.x_twitter_scraper.api.errors.XTwitterScraperInvalidDataException
+import java.io.IOException
+import java.net.IDN
+import java.net.InetAddress
+import java.net.URI
+import java.net.URISyntaxException
 import java.time.Clock
 import java.time.Duration
 import java.util.Optional
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -26,12 +35,7 @@ import kotlin.jvm.optionals.getOrNull
 class ClientOptions
 private constructor(
     private val originalHttpClient: HttpClient,
-    /**
-     * The HTTP client to use in the SDK.
-     *
-     * This class takes ownership of the client and closes it when closed.
-     */
-    @get:JvmName("httpClient") val httpClient: HttpClient,
+    transport: HttpClient,
     /**
      * Whether to throw an exception if any of the Jackson versions detected at runtime are
      * incompatible with the SDK's minimum supported Jackson version (2.13.4).
@@ -117,6 +121,44 @@ private constructor(
     private val apiKey: String?,
     private val bearerToken: String?,
 ) {
+
+    private val origin = httpOrigin(baseUrl())
+
+    /**
+     * The HTTP client to use in the SDK.
+     *
+     * This class takes ownership of the client and closes it when closed.
+     */
+    @get:JvmName("httpClient")
+    val httpClient: HttpClient =
+        object : HttpClient {
+            override fun execute(
+                request: HttpRequest,
+                requestOptions: RequestOptions,
+            ): HttpResponse = transport.execute(checkOrigin(request), requestOptions)
+
+            override fun executeAsync(
+                request: HttpRequest,
+                requestOptions: RequestOptions,
+            ): CompletableFuture<HttpResponse> =
+                transport.executeAsync(checkOrigin(request), requestOptions)
+
+            override fun close() = transport.close()
+        }
+
+    @JvmSynthetic
+    internal fun checkOrigin(request: HttpRequest): HttpRequest {
+        if (
+            origin != null &&
+                (request.baseUrl == baseUrl() || httpOrigin(request.baseUrl) == origin)
+        ) {
+            return request
+        }
+        request.body?.close()
+        throw XTwitterScraperInvalidDataException(
+            "Request URL must match the configured base URL origin."
+        )
+    }
 
     init {
         if (checkJacksonVersionCompatibility) {
@@ -539,6 +581,36 @@ private constructor(
             }
         }
         return headers.build()
+    }
+}
+
+private data class HttpOrigin(val scheme: String, val host: String, val port: Int)
+
+private fun httpOrigin(url: String): HttpOrigin? {
+    try {
+        val uri = URI(url)
+        val scheme = uri.scheme?.lowercase() ?: return null
+        if (scheme != "http" && scheme != "https") return null
+        val authority = uri.rawAuthority ?: return null
+        if ('@' in authority || '%' in authority) return null
+
+        val parsed = uri.toURL()
+        val host = parsed.host
+        val port = if (parsed.port == -1) parsed.defaultPort else parsed.port
+        if (host.isEmpty() || port !in 1..65535 || (parsed.port == -1 && authority != host)) {
+            return null
+        }
+        val canonicalHost =
+            when {
+                host.startsWith("[") -> InetAddress.getByName(host).hostAddress
+                host.all { it.code < 128 } -> IDN.toUnicode(host.lowercase())
+                else -> host
+            }
+        return HttpOrigin(scheme, canonicalHost, port)
+    } catch (_: URISyntaxException) {
+        return null
+    } catch (_: IOException) {
+        return null
     }
 }
 
