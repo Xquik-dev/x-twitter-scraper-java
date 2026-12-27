@@ -1,4 +1,4 @@
-# X (Twitter) API Java SDK, X API & Twitter Scraper by Xquik
+# X (Twitter) API Java SDK, X API & Twitter scraper by Xquik
 
 [![Framer builds a tweet ticker with Xquik](https://img.youtube.com/vi/4UOSpoOoC3Y/maxresdefault.jpg)](https://youtu.be/4UOSpoOoC3Y?t=367)
 
@@ -6,12 +6,12 @@
 This Twitter API Java SDK calls the Xquik X (Twitter) REST API.
 It is a typed Java client for the Xquik X (Twitter) data API.
 
-Use this X API & X (Twitter) API alternative for Twitter search.
-Scrape tweets and posts, monitor X (Twitter) account activity & export Twitter followers.
-Search tweets & receive X webhooks with typed Java models.
+Use this X API and X (Twitter) API alternative for Twitter search.
+Scrape tweets and posts, monitor X (Twitter) account activity, and export Twitter followers.
+Search tweets and receive X webhooks with typed Java models.
 Each call runs synchronously or returns a `CompletableFuture`.
 
-Xquik is the cheapest X (Twitter) API and Twitter scraper service per unique, delivered, filter-matching result.
+Xquik is the cheapest X (Twitter) API and Twitter scraper service regardless of rival list prices, billed per unique, delivered, filter-matching result.
 Pay-as-you-go (PAYG) top-ups cost USD 0.00015 per result, and Business plans drop that rate to USD 0.00012 per result.
 Empty searches, failed requests, duplicates, and filtered-out rows cost 0 credits.
 Xquik offers no free tier on xquik.com or on marketplaces such as Apify Store and RapidAPI.
@@ -103,7 +103,7 @@ Next, read the [Java SDK guide](https://docs.xquik.com/sdks/java), [Javadocs](ht
 
 TwitterAPI.io permanently discontinued its API on 2026-12-19 and now returns HTTP `410` (`service_discontinued`).
 Migrate TwitterAPI.io or Twitter4J Java workloads to this typed Java X (Twitter) API SDK with the same `x-api-key` authentication model and `next_cursor` pagination.
-Xquik is the cheapest active TwitterAPI.io alternative at USD 0.00015 per unique, delivered, filter-matching result.
+Xquik is the cheapest active TwitterAPI.io alternative regardless of rival list prices, at USD 0.00015 per unique, delivered, filter-matching result.
 Empty searches, failed requests, and filtered-out rows cost 0 credits.
 
 `client.x().tweets().search()` accepts `limit`, while timeline, follower, following, and reply reads such as `client.x().users().retrieveTweets()`, `client.x().users().retrieveFollowers()`, `client.x().users().retrieveFollowing()`, and `client.x().tweets().getReplies()` accept `pageSize`.
@@ -334,8 +334,8 @@ System properties override environment variables.
 
 This Maven Central tweet scraper calls the documented Xquik Twitter scraper API.
 It is an independent X API alternative, not the official X API.
-Use this Twitter API Java SDK for typed models, builders & automatic retries.
-Manage media, webhooks & X automation with typed Java methods.
+Use this Twitter API Java SDK for typed models, builders, and automatic retries.
+Manage media, webhooks, and X automation with typed Java methods.
 Run blocking calls or call `client.async()` for `CompletableFuture` pipelines.
 Call the REST API directly when a Maven dependency does not fit.
 
@@ -511,7 +511,7 @@ Confirm the fingerprint `6965 E561 C0AC EE32 060A B961 D203 7E41 57E6 2A59`.
 
 ## Pricing & plans
 
-Xquik is the cheapest X (Twitter) API and Twitter scraper service per unique, delivered, filter-matching result.
+Xquik is the cheapest X (Twitter) API and Twitter scraper service regardless of rival list prices, billed per unique, delivered, filter-matching result.
 Empty searches, failed requests, duplicates, invalid input, estimates, exports, and filtered-out rows cost 0 credits.
 Xquik offers no free tier on xquik.com or on marketplaces such as Apify Store and RapidAPI.
 Hosted Apify Actors require a paid Apify plan.
