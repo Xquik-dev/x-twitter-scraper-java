@@ -6,7 +6,6 @@ package com.x_twitter_scraper.api.models.x.tweets
 
 import com.fasterxml.jackson.module.kotlin.jacksonTypeRef
 import com.x_twitter_scraper.api.core.jsonMapper
-import java.util.Optional
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
@@ -183,10 +182,11 @@ internal class TweetTranslateResponseTest {
                         .sourceLanguage("en")
                         .build()
                 )
+                .message("X returned no translation for this post.")
                 .build()
 
         assertThat(tweetTranslateResponse.translation())
-            .isEqualTo(
+            .contains(
                 TweetTranslateResponse.Translation.builder()
                     .entities(
                         TweetTranslateResponse.Translation.Entities.builder()
@@ -344,6 +344,8 @@ internal class TweetTranslateResponseTest {
                     .sourceLanguage("en")
                     .build()
             )
+        assertThat(tweetTranslateResponse.message())
+            .contains("X returned no translation for this post.")
     }
 
     @Test
@@ -518,6 +520,7 @@ internal class TweetTranslateResponseTest {
                         .sourceLanguage("en")
                         .build()
                 )
+                .message("X returned no translation for this post.")
                 .build()
 
         val roundtrippedTweetTranslateResponse =
@@ -536,7 +539,8 @@ internal class TweetTranslateResponseTest {
 
         val response = jsonMapper.readValue(json, jacksonTypeRef<TweetTranslateResponse>())
 
-        assertThat(response.translation()).isEqualTo(Optional.empty<Any>())
+        assertThat(response.translation()).isEmpty
+        assertThat(response.message()).contains("X returned no translation for this post.")
         assertThat(response.isValid()).isTrue()
         assertThat(jsonMapper.writeValueAsString(response)).isEqualTo(json)
     }

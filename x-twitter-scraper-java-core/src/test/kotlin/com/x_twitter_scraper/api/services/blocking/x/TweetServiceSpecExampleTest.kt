@@ -559,25 +559,24 @@ internal class TweetServiceSpecExampleTest {
                 .withQueryParam("omit", equalTo("entities,media")),
         )
         assertThat(asyncResponse).isEqualTo(response)
-        assertThat(response.translation().entities().hashtags()).isEmpty
-        assertThat(response.translation().entities().smarttags()).isEmpty
-        assertThat(response.translation().entities().symbols()).isEmpty
-        assertThat(response.translation().entities().timestamps()).isEmpty
-        assertThat(response.translation().entities().urls().get()).hasSize(1)
-        assertThat(response.translation().entities().urls().get()[0].displayUrl())
+        val translation = response.translation().get()
+        assertThat(translation.entities().hashtags()).isEmpty
+        assertThat(translation.entities().smarttags()).isEmpty
+        assertThat(translation.entities().symbols()).isEmpty
+        assertThat(translation.entities().timestamps()).isEmpty
+        assertThat(translation.entities().urls().get()).hasSize(1)
+        assertThat(translation.entities().urls().get()[0].displayUrl())
             .contains("go.nasa.gov/3VcvAQn")
-        assertThat(response.translation().entities().urls().get()[0].expandedUrl())
+        assertThat(translation.entities().urls().get()[0].expandedUrl())
             .contains("https://go.nasa.gov/3VcvAQn")
-        assertThat(response.translation().entities().urls().get()[0].indices().get())
-            .containsExactly(49L, 72L)
-        assertThat(response.translation().entities().urls().get()[0].url())
-            .contains("https://t.co/Xe1nm2pkSX")
-        assertThat(response.translation().entities().userMentions()).isEmpty
-        assertThat(response.translation().language()).isEqualTo("tr")
-        assertThat(response.translation().text())
+        assertThat(translation.entities().urls().get()[0].indices().get()).containsExactly(49L, 72L)
+        assertThat(translation.entities().urls().get()[0].url()).contains("https://t.co/Xe1nm2pkSX")
+        assertThat(translation.entities().userMentions()).isEmpty
+        assertThat(translation.language()).isEqualTo("tr")
+        assertThat(translation.text())
             .isEqualTo("Artemis Anlaşmaları’na Hoş Geldiniz, Hırvatistan https://t.co/Xe1nm2pkSX")
-        assertThat(response.translation().tweetId()).isEqualTo("2102882545427714266")
-        assertThat(response.translation().sourceLanguage()).contains("en")
+        assertThat(translation.tweetId()).isEqualTo("2102882545427714266")
+        assertThat(translation.sourceLanguage()).contains("en")
     }
 
     @Test
