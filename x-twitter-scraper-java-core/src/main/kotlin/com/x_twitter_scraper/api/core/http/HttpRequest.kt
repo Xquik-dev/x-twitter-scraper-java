@@ -6,6 +6,7 @@ package com.x_twitter_scraper.api.core.http
 
 import com.x_twitter_scraper.api.core.checkRequired
 import com.x_twitter_scraper.api.core.toImmutable
+import com.x_twitter_scraper.api.errors.XTwitterScraperInvalidDataException
 import java.net.URLEncoder
 
 class HttpRequest
@@ -79,9 +80,14 @@ private constructor(
 
         fun baseUrl(baseUrl: String) = apply { this.baseUrl = baseUrl }
 
-        fun addPathSegment(pathSegment: String) = apply { pathSegments.add(pathSegment) }
+        fun addPathSegment(pathSegment: String) = addPathSegments(pathSegment)
 
         fun addPathSegments(vararg pathSegments: String) = apply {
+            if (pathSegments.any { it.isEmpty() || it == "." || it == ".." }) {
+                throw XTwitterScraperInvalidDataException(
+                    "Path parameter must not be empty or a dot segment."
+                )
+            }
             this.pathSegments.addAll(pathSegments)
         }
 

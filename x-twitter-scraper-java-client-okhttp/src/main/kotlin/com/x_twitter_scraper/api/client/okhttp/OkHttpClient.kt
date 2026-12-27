@@ -312,7 +312,11 @@ private fun HttpRequestBody.toRequestBody(): RequestBody {
 
 private fun Request.toHttpRequest(): HttpRequest {
     val builder = HttpRequest.builder().method(HttpMethod.valueOf(method)).baseUrl(url.toBaseUrl())
-    url.pathSegments.forEach(builder::addPathSegment)
+    if (url.pathSegments.any { it.isEmpty() }) {
+        builder.baseUrl(url.toBaseUrl() + url.encodedPath)
+    } else {
+        url.pathSegments.forEach(builder::addPathSegment)
+    }
     url.queryParameterNames.forEach { name ->
         url.queryParameterValues(name).filterNotNull().forEach { builder.putQueryParam(name, it) }
     }
