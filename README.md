@@ -97,7 +97,7 @@ System.out.println(result);
 client.close();
 ```
 
-Next, read the [Java SDK guide](https://docs.xquik.com/sdks/java), [Javadocs](https://javadoc.io/doc/com.xquik.api/x-twitter-scraper-java-core/0.11.1), [REST API reference](https://docs.xquik.com/api-reference/overview) or [MCP guide](https://docs.xquik.com/mcp/overview).
+Next, read the [Java SDK guide](https://docs.xquik.com/sdks/java), [Javadocs](https://javadoc.io/doc/com.xquik.api/x-twitter-scraper-java-core/0.11.1), [REST API reference](https://docs.xquik.com/api-reference/overview), or [MCP guide](https://docs.xquik.com/mcp/overview).
 
 ## Migrate from TwitterAPI.io in Java
 
@@ -339,7 +339,7 @@ Manage media, webhooks, and X automation with typed Java methods.
 Run blocking calls or call `client.async()` for `CompletableFuture` pipelines.
 Call the REST API directly when a Maven dependency does not fit.
 
-## Common X API, Twitter search & Twitter scraper tasks
+## Common X API, Twitter search, and Twitter scraper tasks
 
 | Task | REST route | Java service |
 | --- | --- | --- |
@@ -347,7 +347,7 @@ Call the REST API directly when a Maven dependency does not fit.
 | Retrieve tweets, threads, replies, or quotes | `GET /x/tweets/{id}`, `GET /x/tweets/{id}/thread` | `client.x().tweets()` |
 | Search X (Twitter) users | `GET /x/users/search` | `client.x().users()` |
 | Scrape Twitter profile timelines | `GET /x/users/{id}/tweets` | `client.x().users()` |
-| Scrape & export Twitter followers | `GET /x/users/{id}/followers` | `client.x().users()` |
+| Scrape and export Twitter followers | `GET /x/users/{id}/followers` | `client.x().users()` |
 | Export X (Twitter) following accounts | `GET /x/users/{id}/following` | `client.x().users()` |
 | Collect verified followers | `GET /x/users/{id}/verified-followers` | `client.x().users()` |
 | Collect mentions, replies, or media | `GET /x/users/{id}/mentions`, `GET /x/users/{id}/media` | `client.x().users()` |
@@ -376,15 +376,15 @@ These typed Java methods are included in 0.11.1.
 | Read past trends or the places X offers trends for | `GET /x/trends/history`, `GET /x/trends/locations` | `client.x().getTrendsHistory()`, `client.x().getTrendLocations()` |
 | Find popular or suggested communities | `GET /x/communities/popular`, `GET /x/communities/suggested` | `client.x().communities()` |
 | Read community activity and growth | `GET /x/communities/{id}/analytics` | `client.x().communities().retrieveAnalytics()` |
-| Track 1 post's replies, quotes, edits and hourly metrics | `POST /monitors/posts`, `GET /monitors/posts/{id}/metrics` | `client.monitors().posts()` |
+| Track 1 post's replies, quotes, edits, and hourly metrics | `POST /monitors/posts`, `GET /monitors/posts/{id}/metrics` | `client.monitors().posts()` |
 | Stream monitor events as they happen | `GET /events/stream` | `client.events()` |
 | Analyze the sentiment, viral score, or brand mentions of posts | `POST /x/analysis/sentiment`, `POST /x/analysis/brand` | `client.x().analysis()` |
 | Search X (Twitter) job listings | `GET /x/jobs/search`, `GET /x/jobs/{id}` | `client.x().jobs()` |
 | Read Spaces, replays, and live broadcasts | `GET /x/spaces/search`, `GET /x/spaces/{id}/replay`, `GET /x/broadcasts/{id}` | `client.x().spaces()`, `client.x().broadcasts()` |
 | Read Community Notes contributors and their notes | `GET /x/community-notes/contributors/{alias}/notes` | `client.x().communityNotes()` |
-| Read NFL & college football games, box scores, plays, rosters, props and posts | `GET /x/sports/{league}/games`, `GET /x/sports/{league}/games/{id}/plays` | `client.x().sports()` |
+| Read NFL and college football games, box scores, plays, rosters, props, and posts | `GET /x/sports/{league}/games`, `GET /x/sports/{league}/games/{id}/plays` | `client.x().sports()` |
 | Read the account's activity log and each activity's full record | `GET /activity`, `GET /activity/{id}` | `client.activity()` |
-| Check 1 account for a search ban, a suggestion ban and reply deboosting | `GET /x/users/{id}/shadowban` | `client.x().users().retrieveShadowban()` |
+| Check 1 account for a search ban, a suggestion ban, and reply deboosting | `GET /x/users/{id}/shadowban` | `client.x().users().retrieveShadowban()` |
 | Grade an account's newest followers by what their public profiles look like | `GET /x/users/{id}/follower-audit` | `client.x().users().retrieveFollowerAudit()` |
 | Replay matching webhook events from a time window within the last 30 days | `POST /webhooks/{id}/replay` | `client.webhooks().replay()` |
 
@@ -666,8 +666,8 @@ curl -fsS -X POST https://xquik.com/api/v1/support/tickets \
 - Read the [Xquik docs](https://docs.xquik.com) for API questions.
 - Report vulnerabilities through the [security policy](SECURITY.md).
 - Report SDK defects in [GitHub Issues](https://github.com/Xquik-dev/x-twitter-scraper-java/issues).
-- Read the [contribution guide](CONTRIBUTING.md) & [governance policy](GOVERNANCE.md).
-- Read the [OpenSSF evidence](OPENSSF.md) & [citation metadata](CITATION.cff).
+- Read the [contribution guide](CONTRIBUTING.md) and [governance policy](GOVERNANCE.md).
+- Read the [OpenSSF evidence](OPENSSF.md) and [citation metadata](CITATION.cff).
 - Use this SDK under the [Apache License 2.0](LICENSE).
 
 Xquik is an independent third-party service. Not affiliated with X Corp. "Twitter" and "X" are trademarks of X Corp.
