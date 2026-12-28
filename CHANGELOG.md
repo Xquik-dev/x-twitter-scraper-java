@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Breaking changes
+
+* `TweetTranslateResponse.translation()` now returns `Optional<Translation>` instead of `Translation`. X (Twitter) returns HTTP 200 with a null `translation` and an optional `message` when a post or tweet has no translation or is already in the requested language. The return type change is source breaking and binary breaking. Callers of `translation()` must handle `Optional<Translation>` and rebuild.
+
+### Features
+
+* `TweetTranslateResponse` adds `message()` to read the optional `String` reason when a post or tweet returns a null `translation`. `TweetTranslateResponse.Builder` adds `message()` and accepts `null` or `Optional<Translation>` in `translation()`. `TweetTranslateResponse.validate()` accepts a null `translation` without throwing `XTwitterScraperInvalidDataException`.
+* `Error.InnerError.LegacyErrorCode` and `Error.InnerError.StructuredError.Code` add `X_VIDEO_TOO_LONG` for the `x_video_too_long` API error code.
+
+### Bug fixes
+
+* Request preparation and `ClientOptions.httpClient()` now validate each request URL against `ClientOptions.baseUrl()` by HTTP or HTTPS scheme, host, and effective port before adding credentials or sending the request. Requests to another origin throw `XTwitterScraperInvalidDataException`.
+* `HttpRequest.Builder.addPathSegment()` and `addPathSegments()` now reject empty path segments and `.` or `..` dot segments with `XTwitterScraperInvalidDataException`.
+
 ## 0.11.1 (2026-12-24)
 
 [Full changelog from v0.11.0 to v0.11.1](https://github.com/Xquik-dev/x-twitter-scraper-java/compare/v0.11.0...v0.11.1)
