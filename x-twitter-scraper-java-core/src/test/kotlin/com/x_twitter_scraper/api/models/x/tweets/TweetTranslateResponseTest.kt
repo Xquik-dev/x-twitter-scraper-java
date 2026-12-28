@@ -182,10 +182,11 @@ internal class TweetTranslateResponseTest {
                         .sourceLanguage("en")
                         .build()
                 )
+                .message("X returned no translation for this post.")
                 .build()
 
         assertThat(tweetTranslateResponse.translation())
-            .isEqualTo(
+            .contains(
                 TweetTranslateResponse.Translation.builder()
                     .entities(
                         TweetTranslateResponse.Translation.Entities.builder()
@@ -343,6 +344,8 @@ internal class TweetTranslateResponseTest {
                     .sourceLanguage("en")
                     .build()
             )
+        assertThat(tweetTranslateResponse.message())
+            .contains("X returned no translation for this post.")
     }
 
     @Test
@@ -517,6 +520,7 @@ internal class TweetTranslateResponseTest {
                         .sourceLanguage("en")
                         .build()
                 )
+                .message("X returned no translation for this post.")
                 .build()
 
         val roundtrippedTweetTranslateResponse =
@@ -526,5 +530,18 @@ internal class TweetTranslateResponseTest {
             )
 
         assertThat(roundtrippedTweetTranslateResponse).isEqualTo(tweetTranslateResponse)
+    }
+
+    @Test
+    fun readsNullTranslation() {
+        val jsonMapper = jsonMapper()
+        val json = """{"translation":null,"message":"X returned no translation for this post."}"""
+
+        val response = jsonMapper.readValue(json, jacksonTypeRef<TweetTranslateResponse>())
+
+        assertThat(response.translation()).isEmpty
+        assertThat(response.message()).contains("X returned no translation for this post.")
+        assertThat(response.isValid()).isTrue()
+        assertThat(jsonMapper.writeValueAsString(response)).isEqualTo(json)
     }
 }
