@@ -36,7 +36,7 @@ licenseReport {
 
 allprojects {
     group = "com.xquik.api"
-    version = "0.11.1"
+    version = "0.12.0"
 
     dependencyLocking {
         lockAllConfigurations()
