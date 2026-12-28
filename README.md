@@ -34,7 +34,7 @@ The Xquik REST API read 45 tweets per second on 2026-10-15. That cost $0.00015 p
 Add the Gradle dependency from [Maven Central](https://central.sonatype.com/artifact/com.xquik.api/x-twitter-scraper-java).
 
 ```kotlin
-implementation("com.xquik.api:x-twitter-scraper-java:0.11.1")
+implementation("com.xquik.api:x-twitter-scraper-java:0.12.0")
 ```
 
 Or add the Maven dependency.
@@ -43,13 +43,13 @@ Or add the Maven dependency.
 <dependency>
   <groupId>com.xquik.api</groupId>
   <artifactId>x-twitter-scraper-java</artifactId>
-  <version>0.11.1</version>
+  <version>0.12.0</version>
 </dependency>
 ```
 
 ### Pin `jackson-bom` 2.22.3
 
-Version 0.11.1 depends on Jackson 2.22.3.
+Version 0.12.0 depends on Jackson 2.22.3.
 Import the BOM if another dependency pulls an older Jackson module so every module stays on 2.22.3. Your code stays the same.
 
 ```kotlin
@@ -97,7 +97,7 @@ System.out.println(result);
 client.close();
 ```
 
-Next, read the [Java SDK guide](https://docs.xquik.com/sdks/java), [Javadocs](https://javadoc.io/doc/com.xquik.api/x-twitter-scraper-java-core/0.11.1), [REST API reference](https://docs.xquik.com/api-reference/overview), or [MCP guide](https://docs.xquik.com/mcp/overview).
+Next, read the [Java SDK guide](https://docs.xquik.com/sdks/java), [Javadocs](https://javadoc.io/doc/com.xquik.api/x-twitter-scraper-java-core/0.12.0), [REST API reference](https://docs.xquik.com/api-reference/overview), or [MCP guide](https://docs.xquik.com/mcp/overview).
 
 ## Migrate from TwitterAPI.io in Java
 
@@ -365,7 +365,7 @@ Call the REST API directly when a Maven dependency does not fit.
 
 ### Tasks added in 0.11.0 and 0.11.1
 
-These typed Java methods are included in 0.11.1.
+These typed Java methods are included in 0.11.1 and later.
 
 | Task | REST route | Java service |
 | --- | --- | --- |
@@ -498,7 +498,7 @@ Binary endpoints return `HttpResponse`. Close each response after reading it.
 Every Maven Central file has a detached OpenPGP signature. Run these commands to verify the artifact.
 
 ```sh
-version=0.11.1
+version=0.12.0
 artifact="x-twitter-scraper-java-$version.jar"
 base="https://repo.maven.apache.org/maven2/com/xquik/api/x-twitter-scraper-java/$version"
 curl --fail --location --remote-name "$base/$artifact"
