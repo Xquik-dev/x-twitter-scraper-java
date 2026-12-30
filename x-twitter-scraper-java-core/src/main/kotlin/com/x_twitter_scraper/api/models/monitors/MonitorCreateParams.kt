@@ -26,7 +26,7 @@ import java.util.Optional
 import kotlin.jvm.optionals.getOrNull
 
 /**
- * Creates an account monitor. Monitors are unlimited. Active monitors cost 30 credits per hour.
+ * Creates an account monitor. Monitors are unlimited. Active monitors cost 40 credits per hour.
  * Events and webhook deliveries are included. Creation requires available credits for the first
  * hourly charge and username lookup.
  */

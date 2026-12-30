@@ -37,7 +37,7 @@ interface KeywordService {
 
     /**
      * Creates a keyword monitor. Keyword monitors are unlimited. X limits search, so a keyword
-     * monitor can take an hour or more between checks. Active monitors cost 30 credits per hour.
+     * monitor can take an hour or more between checks. Active monitors cost 60 credits per hour.
      * Events and webhook deliveries are included. Creation requires available credits for the first
      * hourly charge.
      */
