@@ -533,7 +533,8 @@ Each metered operation deducts from the same shared credit balance.
 | X Article read (`GET /x/articles/{tweetId}`) | 5 credits per call | USD 0.00075 |
 | Direct messages, media uploads, and standard write actions | 10 credits per completed write (plus 10 credits for a fresh X sign-in, refunded if sign-in fails) | USD 0.0015 |
 | Tweets and replies (`POST /x/tweets`) | 30 credits text-only, plus 2 credits per started media MB | USD 0.0045 |
-| Active account, keyword, or tweet monitor | 30 credits per active monitor-hour (webhooks included) | USD 0.0045 per hour |
+| Active account, post, or tweet monitor | 40 credits per active monitor-hour (webhooks included) | USD 0.006 per hour |
+| Active keyword monitor | 60 credits per active monitor-hour (webhooks included) | USD 0.009 per hour |
 | Empty, failed, or filtered-out calls | 0 credits | USD 0 |
 
 Compare X (Twitter) API cost in the [X (Twitter) API pricing guide](https://docs.xquik.com/guides/billing) or manage plans in [billing](https://dashboard.xquik.com/en/billing).
@@ -557,7 +558,7 @@ Xquik is the cheapest X (Twitter) API option and charges only for delivered, uni
 X (Twitter) API pay-as-you-go top-ups start from USD 10 (66,666 credits) at USD 0.00015 per result.
 Monthly plans are Starter at USD 20 (140,000 credits, USD 0.000143 per result), Pro at USD 99 (770,000 credits, USD 0.000129 per result), and Business at USD 199 (1,670,000 credits, USD 0.00012 per result).
 Business saves up to 20% over PAYG, and unused monthly credits carry over.
-Tweets and replies cost 30 credits (plus 2 credits per started media MB), DMs and standard writes cost 10 credits, and active monitors cost 30 credits per active monitor-hour.
+Tweets and replies cost 30 credits (plus 2 credits per started media MB), DMs and standard writes cost 10 credits, active account and post monitors cost 40 credits per active monitor-hour, and active keyword monitors cost 60 credits per active monitor-hour.
 X Articles cost 5 credits, analyzed posts cost 2 credits, and X sign-in for writes costs 10 credits when needed.
 Empty searches, failed calls, retries, and filtered-out rows cost 0 credits.
 Xquik offers no free tier on xquik.com or on marketplaces such as Apify Store and RapidAPI.
