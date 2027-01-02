@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Unwrap `CompletionException` and `ExecutionException` causes in `RetryingHttpClient` so async network I/O errors through `XTwitterScraperOkHttpClientAsync` retry and reuse `Idempotency-Key`.
 - Enable `Idempotency-Key` generation by default on all non-GET/HEAD/OPTIONS/TRACE requests using a plain 36-character lowercase UUID v4, reused across automatic retries while preserving any caller-supplied key.
 
 ## 0.12.0 (2026-12-28)

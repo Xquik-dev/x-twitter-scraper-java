@@ -16,8 +16,12 @@ import java.time.DateTimeException
 import java.time.Duration
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
+import java.util.Collections
+import java.util.IdentityHashMap
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionException
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.ThreadLocalRandom
 import java.util.concurrent.TimeUnit
 import java.util.function.Function
@@ -174,10 +178,24 @@ private constructor(
         }
     }
 
-    private fun shouldRetry(throwable: Throwable): Boolean =
-        throwable is IOException ||
-            throwable is XTwitterScraperIoException ||
-            throwable is XTwitterScraperRetryableException
+    private fun shouldRetry(throwable: Throwable): Boolean {
+        val cause = unwrapException(throwable)
+        return cause is IOException ||
+            cause is XTwitterScraperIoException ||
+            cause is XTwitterScraperRetryableException
+    }
+
+    private fun unwrapException(throwable: Throwable): Throwable {
+        var current = throwable
+        val visited = Collections.newSetFromMap(IdentityHashMap<Throwable, Boolean>())
+        while (current is CompletionException || current is ExecutionException) {
+            if (!visited.add(current)) {
+                break
+            }
+            current = current.cause ?: break
+        }
+        return current
+    }
 
     private fun getRetryBackoffDuration(retries: Int, response: HttpResponse?): Duration {
         response?.headers()?.let { headers ->
