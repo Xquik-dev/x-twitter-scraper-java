@@ -187,7 +187,9 @@ private constructor(
         request: HttpRequest,
         headers: Headers,
         bodyBytes: ByteArray,
-    ): PaymentChallenge = PaymentChallenge(request, 402, headers, bodyBytes, maxUsdPerCall)
+    ): PaymentChallenge {
+        return PaymentChallenge(request, 402, headers, bodyBytes, maxUsdPerCall)
+    }
 
     private fun retryPaymentAsync(
         request: HttpRequest,
@@ -213,7 +215,7 @@ private constructor(
         return builder.build()
     }
 
-    private fun readAndClose(response: HttpResponse): ByteArray =
+    private fun readAndClose(response: HttpResponse): ByteArray {
         response.use { res ->
             val output = ByteArrayOutputStream()
             val buffer = ByteArray(4096)
@@ -225,11 +227,12 @@ private constructor(
                 }
                 output.write(buffer, 0, read)
             }
-            output.toByteArray()
+            return output.toByteArray()
         }
+    }
 
-    private fun bufferedResponse(status: Int, headers: Headers, body: ByteArray): HttpResponse =
-        object : HttpResponse {
+    private fun bufferedResponse(status: Int, headers: Headers, body: ByteArray): HttpResponse {
+        return object : HttpResponse {
             override fun statusCode(): Int = status
 
             override fun headers(): Headers = headers
@@ -238,6 +241,7 @@ private constructor(
 
             override fun close() {}
         }
+    }
 
     private fun idempotencyKey(): String = UUID.randomUUID().toString()
 
