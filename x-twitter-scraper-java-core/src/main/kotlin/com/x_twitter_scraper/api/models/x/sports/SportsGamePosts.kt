@@ -42,6 +42,7 @@ private constructor(
     private val searchedQuery: JsonField<String>,
     private val searchContext: JsonField<SearchContext>,
     private val query: JsonField<String>,
+    private val complete: JsonField<Boolean>,
     private val additionalProperties: MutableMap<String, JsonValue>,
 ) {
 
@@ -79,6 +80,7 @@ private constructor(
         @ExcludeMissing
         searchContext: JsonField<SearchContext> = JsonMissing.of(),
         @JsonProperty("query") @ExcludeMissing query: JsonField<String> = JsonMissing.of(),
+        @JsonProperty("complete") @ExcludeMissing complete: JsonField<Boolean> = JsonMissing.of(),
     ) : this(
         filteredCount,
         tweets,
@@ -92,6 +94,7 @@ private constructor(
         searchedQuery,
         searchContext,
         query,
+        complete,
         mutableMapOf(),
     )
 
@@ -146,6 +149,9 @@ private constructor(
      * more filters. Null when no search is available.
      */
     fun query(): Optional<String> = query.getOptional("query")
+
+    /** Present as false only on cursor pages when X search was busy and the page ended early. */
+    fun complete(): Optional<Boolean> = complete.getOptional("complete")
 
     /** Returns the raw JSON value of [filteredCount]. */
     @JsonProperty("filtered_count")
@@ -203,6 +209,9 @@ private constructor(
     /** Returns the raw JSON value of [query]. */
     @JsonProperty("query") @ExcludeMissing fun _query(): JsonField<String> = query
 
+    /** Returns the raw JSON value of [complete]. */
+    @JsonProperty("complete") @ExcludeMissing fun _complete(): JsonField<Boolean> = complete
+
     @JsonAnySetter
     private fun putAdditionalProperty(key: String, value: JsonValue) {
         additionalProperties.put(key, value)
@@ -236,6 +245,7 @@ private constructor(
         private var searchedQuery: JsonField<String> = JsonMissing.of()
         private var searchContext: JsonField<SearchContext> = JsonMissing.of()
         private var query: JsonField<String>? = null
+        private var complete: JsonField<Boolean> = JsonMissing.of()
         private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
         @JvmSynthetic
@@ -252,6 +262,7 @@ private constructor(
             searchedQuery = sportsGamePosts.searchedQuery
             searchContext = sportsGamePosts.searchContext
             query = sportsGamePosts.query
+            complete = sportsGamePosts.complete
             additionalProperties = sportsGamePosts.additionalProperties.toMutableMap()
         }
 
@@ -366,6 +377,14 @@ private constructor(
         /** Sets [Builder.query] to an arbitrary JSON value. */
         fun query(query: JsonField<String>) = apply { this.query = query }
 
+        /**
+         * Present as false only on cursor pages when X search was busy and the page ended early.
+         */
+        fun complete(complete: Boolean) = complete(JsonField.of(complete))
+
+        /** Sets [Builder.complete] to an arbitrary JSON value. */
+        fun complete(complete: JsonField<Boolean>) = apply { this.complete = complete }
+
         fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
             this.additionalProperties.clear()
             putAllAdditionalProperties(additionalProperties)
@@ -406,6 +425,7 @@ private constructor(
                 searchedQuery,
                 searchContext,
                 checkRequired("query", query),
+                complete,
                 additionalProperties.toMutableMap(),
             )
     }
@@ -435,6 +455,7 @@ private constructor(
         searchedQuery()
         searchContext().ifPresent { it.validate() }
         query()
+        complete()
         validated = true
     }
 
@@ -459,7 +480,8 @@ private constructor(
             (if (windowComplete.asKnown().isPresent) 1 else 0) +
             (if (searchedQuery.asKnown().isPresent) 1 else 0) +
             (searchContext.asKnown().getOrNull()?.validity() ?: 0) +
-            (if (query.asKnown().isPresent) 1 else 0)
+            (if (query.asKnown().isPresent) 1 else 0) +
+            (if (complete.asKnown().isPresent) 1 else 0)
 
     /**
      * What X shows beside a search's posts, the same for everyone. Present on a search for a
@@ -809,6 +831,7 @@ private constructor(
             searchedQuery == other.searchedQuery &&
             searchContext == other.searchContext &&
             query == other.query &&
+            complete == other.complete &&
             additionalProperties == other.additionalProperties
     }
 
@@ -826,6 +849,7 @@ private constructor(
             searchedQuery,
             searchContext,
             query,
+            complete,
             additionalProperties,
         )
     }
@@ -833,5 +857,5 @@ private constructor(
     override fun hashCode(): Int = hashCode
 
     override fun toString() =
-        "SportsGamePosts{filteredCount=$filteredCount, tweets=$tweets, hasNextPage=$hasNextPage, nextCursor=$nextCursor, nextStep=$nextStep, readBackTo=$readBackTo, hiddenTimeline=$hiddenTimeline, endReason=$endReason, windowComplete=$windowComplete, searchedQuery=$searchedQuery, searchContext=$searchContext, query=$query, additionalProperties=$additionalProperties}"
+        "SportsGamePosts{filteredCount=$filteredCount, tweets=$tweets, hasNextPage=$hasNextPage, nextCursor=$nextCursor, nextStep=$nextStep, readBackTo=$readBackTo, hiddenTimeline=$hiddenTimeline, endReason=$endReason, windowComplete=$windowComplete, searchedQuery=$searchedQuery, searchContext=$searchContext, query=$query, complete=$complete, additionalProperties=$additionalProperties}"
 }

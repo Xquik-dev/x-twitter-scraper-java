@@ -8,9 +8,12 @@ import com.github.tomakehurst.wiremock.client.WireMock.*
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo
 import com.github.tomakehurst.wiremock.junit5.WireMockTest
 import com.x_twitter_scraper.api.core.RequestOptions
+import com.x_twitter_scraper.api.core.http.AsyncPaymentHandler
 import com.x_twitter_scraper.api.core.http.HttpMethod
 import com.x_twitter_scraper.api.core.http.HttpRequest
 import com.x_twitter_scraper.api.core.http.HttpRequestBody
+import com.x_twitter_scraper.api.core.http.PaymentAuthorization
+import com.x_twitter_scraper.api.core.http.PaymentHandler
 import com.x_twitter_scraper.api.core.http.ProxyAuthenticator
 import com.x_twitter_scraper.api.errors.XTwitterScraperIoException
 import java.io.ByteArrayOutputStream
@@ -21,6 +24,7 @@ import java.net.ServerSocket
 import java.security.KeyStore
 import java.time.Duration
 import java.util.Optional
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManagerFactory
@@ -318,6 +322,78 @@ internal class OkHttpClientTest {
         client.close()
 
         verify(getRequestedFor(anyUrl()).withHeader("x-api-key", equalTo("synthetic-key")))
+    }
+
+    @Test
+    fun builders_configureSyncAndAsyncPaymentHandlers() {
+        stubFor(
+            get(urlPathEqualTo("/account"))
+                .withHeader("X-Payment", absent())
+                .willReturn(
+                    aResponse()
+                        .withStatus(402)
+                        .withHeader("Payment-Required", "challenge-1")
+                        .withBody("{\"error\":\"payment_required\"}")
+                )
+        )
+        stubFor(
+            get(urlPathEqualTo("/account"))
+                .withHeader("X-Payment", equalTo("proof-sync"))
+                .willReturn(okJson("{}"))
+        )
+        stubFor(
+            get(urlPathEqualTo("/account"))
+                .withHeader("X-Payment", equalTo("proof-async"))
+                .willReturn(okJson("{}"))
+        )
+
+        var syncCap: Optional<Double> = Optional.empty()
+        val syncClient =
+            XTwitterScraperOkHttpClient.builder()
+                .baseUrl(baseUrl)
+                .apiKey("synthetic-key")
+                .maxUsdPerCall(0.5)
+                .paymentHandler(
+                    PaymentHandler { challenge ->
+                        syncCap = challenge.maxUsdPerCall()
+                        PaymentAuthorization.ofHeader("X-Payment", "proof-sync")
+                    }
+                )
+                .build()
+        syncClient.account().retrieve()
+        syncClient.close()
+
+        var asyncCap: Optional<Double> = Optional.empty()
+        val asyncClient =
+            XTwitterScraperOkHttpClientAsync.builder()
+                .baseUrl(baseUrl)
+                .apiKey("synthetic-key")
+                .maxUsdPerCall(0.75)
+                .paymentHandler(PaymentHandler { null })
+                .asyncPaymentHandler(
+                    AsyncPaymentHandler { challenge ->
+                        asyncCap = challenge.maxUsdPerCall()
+                        CompletableFuture.completedFuture(
+                            PaymentAuthorization.ofHeader("X-Payment", "proof-async")
+                        )
+                    }
+                )
+                .build()
+        asyncClient.account().retrieve().get()
+        asyncClient.close()
+
+        assertThat(syncCap).contains(0.5)
+        assertThat(asyncCap).contains(0.75)
+        verify(
+            1,
+            getRequestedFor(urlPathEqualTo("/account"))
+                .withHeader("X-Payment", equalTo("proof-sync")),
+        )
+        verify(
+            1,
+            getRequestedFor(urlPathEqualTo("/account"))
+                .withHeader("X-Payment", equalTo("proof-async")),
+        )
     }
 
     private fun requestBody(onClose: () -> Unit): HttpRequestBody =

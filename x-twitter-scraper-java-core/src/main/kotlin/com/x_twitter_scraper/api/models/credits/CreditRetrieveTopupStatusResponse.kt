@@ -29,6 +29,9 @@ private constructor(
     private val credits: JsonField<String>,
     private val chargedCurrency: JsonField<Currency>,
     private val chargedMinorUnits: JsonField<Long>,
+    private val pollAfterSeconds: JsonField<Long>,
+    private val maxPollAttempts: JsonField<Long>,
+    private val grantVisible: JsonField<Boolean>,
     private val additionalProperties: MutableMap<String, JsonValue>,
 ) {
 
@@ -45,7 +48,26 @@ private constructor(
         @JsonProperty("chargedMinorUnits")
         @ExcludeMissing
         chargedMinorUnits: JsonField<Long> = JsonMissing.of(),
-    ) : this(status, amountDollars, credits, chargedCurrency, chargedMinorUnits, mutableMapOf())
+        @JsonProperty("poll_after_seconds")
+        @ExcludeMissing
+        pollAfterSeconds: JsonField<Long> = JsonMissing.of(),
+        @JsonProperty("maxPollAttempts")
+        @ExcludeMissing
+        maxPollAttempts: JsonField<Long> = JsonMissing.of(),
+        @JsonProperty("grantVisible")
+        @ExcludeMissing
+        grantVisible: JsonField<Boolean> = JsonMissing.of(),
+    ) : this(
+        status,
+        amountDollars,
+        credits,
+        chargedCurrency,
+        chargedMinorUnits,
+        pollAfterSeconds,
+        maxPollAttempts,
+        grantVisible,
+        mutableMapOf(),
+    )
 
     /**
      * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or is
@@ -75,6 +97,27 @@ private constructor(
      * decimals, so 1580 JPY is ¥1,580.
      */
     fun chargedMinorUnits(): Optional<Long> = chargedMinorUnits.getOptional("chargedMinorUnits")
+
+    /**
+     * Recommended polling interval in seconds, or null when polling is complete.
+     *
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+     */
+    fun pollAfterSeconds(): Optional<Long> = pollAfterSeconds.getOptional("poll_after_seconds")
+
+    /**
+     * Maximum recommended poll attempts.
+     *
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+     */
+    fun maxPollAttempts(): Optional<Long> = maxPollAttempts.getOptional("maxPollAttempts")
+
+    /**
+     * Whether the granted credits are already visible in the account balance.
+     *
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+     */
+    fun grantVisible(): Optional<Boolean> = grantVisible.getOptional("grantVisible")
 
     /**
      * Returns the raw JSON value of [status].
@@ -108,6 +151,21 @@ private constructor(
     @JsonProperty("chargedMinorUnits")
     @ExcludeMissing
     fun _chargedMinorUnits(): JsonField<Long> = chargedMinorUnits
+
+    /** Returns the raw JSON value of [pollAfterSeconds]. */
+    @JsonProperty("poll_after_seconds")
+    @ExcludeMissing
+    fun _pollAfterSeconds(): JsonField<Long> = pollAfterSeconds
+
+    /** Returns the raw JSON value of [maxPollAttempts]. */
+    @JsonProperty("maxPollAttempts")
+    @ExcludeMissing
+    fun _maxPollAttempts(): JsonField<Long> = maxPollAttempts
+
+    /** Returns the raw JSON value of [grantVisible]. */
+    @JsonProperty("grantVisible")
+    @ExcludeMissing
+    fun _grantVisible(): JsonField<Boolean> = grantVisible
 
     @JsonAnySetter
     private fun putAdditionalProperty(key: String, value: JsonValue) {
@@ -143,6 +201,9 @@ private constructor(
         private var credits: JsonField<String> = JsonMissing.of()
         private var chargedCurrency: JsonField<Currency> = JsonMissing.of()
         private var chargedMinorUnits: JsonField<Long> = JsonMissing.of()
+        private var pollAfterSeconds: JsonField<Long> = JsonMissing.of()
+        private var maxPollAttempts: JsonField<Long> = JsonMissing.of()
+        private var grantVisible: JsonField<Boolean> = JsonMissing.of()
         private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
         @JvmSynthetic
@@ -153,6 +214,9 @@ private constructor(
                 credits = creditRetrieveTopupStatusResponse.credits
                 chargedCurrency = creditRetrieveTopupStatusResponse.chargedCurrency
                 chargedMinorUnits = creditRetrieveTopupStatusResponse.chargedMinorUnits
+                pollAfterSeconds = creditRetrieveTopupStatusResponse.pollAfterSeconds
+                maxPollAttempts = creditRetrieveTopupStatusResponse.maxPollAttempts
+                grantVisible = creditRetrieveTopupStatusResponse.grantVisible
                 additionalProperties =
                     creditRetrieveTopupStatusResponse.additionalProperties.toMutableMap()
             }
@@ -203,6 +267,38 @@ private constructor(
             this.chargedMinorUnits = chargedMinorUnits
         }
 
+        /** Recommended polling interval in seconds, or null when polling is complete. */
+        fun pollAfterSeconds(pollAfterSeconds: Long?) =
+            pollAfterSeconds(JsonField.ofNullable(pollAfterSeconds))
+
+        /** Alias for [Builder.pollAfterSeconds]. */
+        fun pollAfterSeconds(pollAfterSeconds: Long) = pollAfterSeconds(pollAfterSeconds as Long?)
+
+        /** Alias for calling [Builder.pollAfterSeconds] with `pollAfterSeconds.orElse(null)`. */
+        fun pollAfterSeconds(pollAfterSeconds: Optional<Long>) =
+            pollAfterSeconds(pollAfterSeconds.getOrNull())
+
+        /** Sets [Builder.pollAfterSeconds] to an arbitrary JSON value. */
+        fun pollAfterSeconds(pollAfterSeconds: JsonField<Long>) = apply {
+            this.pollAfterSeconds = pollAfterSeconds
+        }
+
+        /** Maximum recommended poll attempts. */
+        fun maxPollAttempts(maxPollAttempts: Long) = maxPollAttempts(JsonField.of(maxPollAttempts))
+
+        /** Sets [Builder.maxPollAttempts] to an arbitrary JSON value. */
+        fun maxPollAttempts(maxPollAttempts: JsonField<Long>) = apply {
+            this.maxPollAttempts = maxPollAttempts
+        }
+
+        /** Whether the granted credits are already visible in the account balance. */
+        fun grantVisible(grantVisible: Boolean) = grantVisible(JsonField.of(grantVisible))
+
+        /** Sets [Builder.grantVisible] to an arbitrary JSON value. */
+        fun grantVisible(grantVisible: JsonField<Boolean>) = apply {
+            this.grantVisible = grantVisible
+        }
+
         fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
             this.additionalProperties.clear()
             putAllAdditionalProperties(additionalProperties)
@@ -241,6 +337,9 @@ private constructor(
                 credits,
                 chargedCurrency,
                 chargedMinorUnits,
+                pollAfterSeconds,
+                maxPollAttempts,
+                grantVisible,
                 additionalProperties.toMutableMap(),
             )
     }
@@ -265,6 +364,9 @@ private constructor(
         credits()
         chargedCurrency().ifPresent { it.validate() }
         chargedMinorUnits()
+        pollAfterSeconds()
+        maxPollAttempts()
+        grantVisible()
         validated = true
     }
 
@@ -282,7 +384,10 @@ private constructor(
             (if (amountDollars.asKnown().isPresent) 1 else 0) +
             (if (credits.asKnown().isPresent) 1 else 0) +
             (chargedCurrency.asKnown().getOrNull()?.validity() ?: 0) +
-            (if (chargedMinorUnits.asKnown().isPresent) 1 else 0)
+            (if (chargedMinorUnits.asKnown().isPresent) 1 else 0) +
+            (if (pollAfterSeconds.asKnown().isPresent) 1 else 0) +
+            (if (maxPollAttempts.asKnown().isPresent) 1 else 0) +
+            (if (grantVisible.asKnown().isPresent) 1 else 0)
 
     class Status @JsonCreator private constructor(private val value: JsonField<String>) : Enum {
 
@@ -421,6 +526,9 @@ private constructor(
             credits == other.credits &&
             chargedCurrency == other.chargedCurrency &&
             chargedMinorUnits == other.chargedMinorUnits &&
+            pollAfterSeconds == other.pollAfterSeconds &&
+            maxPollAttempts == other.maxPollAttempts &&
+            grantVisible == other.grantVisible &&
             additionalProperties == other.additionalProperties
     }
 
@@ -431,6 +539,9 @@ private constructor(
             credits,
             chargedCurrency,
             chargedMinorUnits,
+            pollAfterSeconds,
+            maxPollAttempts,
+            grantVisible,
             additionalProperties,
         )
     }
@@ -438,5 +549,5 @@ private constructor(
     override fun hashCode(): Int = hashCode
 
     override fun toString() =
-        "CreditRetrieveTopupStatusResponse{status=$status, amountDollars=$amountDollars, credits=$credits, chargedCurrency=$chargedCurrency, chargedMinorUnits=$chargedMinorUnits, additionalProperties=$additionalProperties}"
+        "CreditRetrieveTopupStatusResponse{status=$status, amountDollars=$amountDollars, credits=$credits, chargedCurrency=$chargedCurrency, chargedMinorUnits=$chargedMinorUnits, pollAfterSeconds=$pollAfterSeconds, maxPollAttempts=$maxPollAttempts, grantVisible=$grantVisible, additionalProperties=$additionalProperties}"
 }

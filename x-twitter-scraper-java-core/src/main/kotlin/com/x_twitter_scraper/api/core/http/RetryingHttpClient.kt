@@ -10,7 +10,10 @@ import com.x_twitter_scraper.api.core.Sleeper
 import com.x_twitter_scraper.api.core.checkRequired
 import com.x_twitter_scraper.api.errors.XTwitterScraperIoException
 import com.x_twitter_scraper.api.errors.XTwitterScraperRetryableException
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.time.Clock
 import java.time.DateTimeException
 import java.time.Duration
@@ -35,6 +38,9 @@ private constructor(
     private val clock: Clock,
     private val maxRetries: Int,
     private val idempotencyHeader: String?,
+    private val paymentHandler: PaymentHandler?,
+    private val asyncPaymentHandler: AsyncPaymentHandler?,
+    private val maxUsdPerCall: Double?,
 ) : HttpClient {
 
     override fun execute(request: HttpRequest, requestOptions: RequestOptions): HttpResponse {
@@ -44,6 +50,7 @@ private constructor(
             !modifiedRequest.headers.names().contains("X-Stainless-Retry-Count")
 
         var retries = 0
+        var paymentAttempted = false
 
         while (true) {
             if (shouldSendRetryCount) {
@@ -57,6 +64,19 @@ private constructor(
             val response =
                 try {
                     val response = httpClient.execute(modifiedRequest, requestOptions)
+                    val handler = paymentHandler
+                    if (response.statusCode() == 402 && !paymentAttempted && handler != null) {
+                        paymentAttempted = true
+                        val headers = response.headers()
+                        val bodyBytes = readAndClose(response)
+                        val challenge = paymentChallenge(modifiedRequest, headers, bodyBytes)
+                        val authorization = handler.authorize(challenge)
+                        if (authorization != null && authorization.headers().isNotEmpty()) {
+                            modifiedRequest = applyPaymentHeaders(modifiedRequest, authorization)
+                            continue
+                        }
+                        return bufferedResponse(402, headers, bodyBytes)
+                    }
                     if (++retries > maxRetries || !shouldRetry(response)) {
                         return response
                     }
@@ -86,6 +106,8 @@ private constructor(
             !modifiedRequest.headers.names().contains("X-Stainless-Retry-Count")
 
         var retries = 0
+        var paymentAttempted = false
+        val asyncHandler = resolveAsyncPaymentHandler()
 
         fun executeWithRetries(
             request: HttpRequest,
@@ -106,6 +128,15 @@ private constructor(
                         throwable: Throwable?,
                     ): CompletableFuture<HttpResponse> {
                         if (response != null) {
+                            val canPay = !paymentAttempted && asyncHandler != null
+                            if (response.statusCode() == 402 && canPay) {
+                                paymentAttempted = true
+                                val req = requestWithRetryCount
+                                val handler = asyncHandler!!
+                                return retryPaymentAsync(req, response, handler) { next ->
+                                    executeWithRetries(next, requestOptions)
+                                }
+                            }
                             if (++retries > maxRetries || !shouldRetry(response)) {
                                 return CompletableFuture.completedFuture(response)
                             }
@@ -141,6 +172,76 @@ private constructor(
 
     private fun setRetryCountHeader(request: HttpRequest, retries: Int): HttpRequest =
         request.toBuilder().replaceHeaders("X-Stainless-Retry-Count", retries.toString()).build()
+
+    private fun resolveAsyncPaymentHandler(): AsyncPaymentHandler? {
+        if (asyncPaymentHandler != null) {
+            return asyncPaymentHandler
+        }
+        val syncHandler = paymentHandler ?: return null
+        return AsyncPaymentHandler { challenge ->
+            CompletableFuture.completedFuture(syncHandler.authorize(challenge))
+        }
+    }
+
+    private fun paymentChallenge(
+        request: HttpRequest,
+        headers: Headers,
+        bodyBytes: ByteArray,
+    ): PaymentChallenge {
+        return PaymentChallenge(request, 402, headers, bodyBytes, maxUsdPerCall)
+    }
+
+    private fun retryPaymentAsync(
+        request: HttpRequest,
+        response: HttpResponse,
+        handler: AsyncPaymentHandler,
+        retry: (HttpRequest) -> CompletableFuture<HttpResponse>,
+    ): CompletableFuture<HttpResponse> {
+        val headers = response.headers()
+        val bodyBytes = readAndClose(response)
+        val challenge = paymentChallenge(request, headers, bodyBytes)
+        return handler.authorizeAsync(challenge).thenCompose { auth ->
+            if (auth != null && auth.headers().isNotEmpty()) {
+                retry(applyPaymentHeaders(request, auth))
+            } else {
+                CompletableFuture.completedFuture(bufferedResponse(402, headers, bodyBytes))
+            }
+        }
+    }
+
+    private fun applyPaymentHeaders(request: HttpRequest, auth: PaymentAuthorization): HttpRequest {
+        val builder = request.toBuilder()
+        auth.headers().forEach { (name, value) -> builder.replaceHeaders(name, value) }
+        return builder.build()
+    }
+
+    private fun readAndClose(response: HttpResponse): ByteArray {
+        response.use { res ->
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(4096)
+            val input = res.body()
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) {
+                    break
+                }
+                output.write(buffer, 0, read)
+            }
+            return output.toByteArray()
+        }
+    }
+
+    private fun bufferedResponse(status: Int, headers: Headers, body: ByteArray): HttpResponse {
+        return object : HttpResponse {
+            override fun statusCode(): Int = status
+
+            override fun headers(): Headers = headers
+
+            override fun body(): InputStream = ByteArrayInputStream(body)
+
+            override fun close() {}
+        }
+    }
 
     private fun idempotencyKey(): String = UUID.randomUUID().toString()
 
@@ -255,6 +356,9 @@ private constructor(
         private var clock: Clock = Clock.systemUTC()
         private var maxRetries: Int = 2
         private var idempotencyHeader: String? = null
+        private var paymentHandler: PaymentHandler? = null
+        private var asyncPaymentHandler: AsyncPaymentHandler? = null
+        private var maxUsdPerCall: Double? = null
 
         fun httpClient(httpClient: HttpClient) = apply { this.httpClient = httpClient }
 
@@ -266,6 +370,16 @@ private constructor(
 
         fun idempotencyHeader(header: String) = apply { this.idempotencyHeader = header }
 
+        fun paymentHandler(paymentHandler: PaymentHandler?) = apply {
+            this.paymentHandler = paymentHandler
+        }
+
+        fun asyncPaymentHandler(asyncPaymentHandler: AsyncPaymentHandler?) = apply {
+            this.asyncPaymentHandler = asyncPaymentHandler
+        }
+
+        fun maxUsdPerCall(maxUsdPerCall: Double?) = apply { this.maxUsdPerCall = maxUsdPerCall }
+
         fun build(): HttpClient =
             RetryingHttpClient(
                 checkRequired("httpClient", httpClient),
@@ -273,6 +387,9 @@ private constructor(
                 clock,
                 maxRetries,
                 idempotencyHeader,
+                paymentHandler,
+                asyncPaymentHandler,
+                maxUsdPerCall,
             )
     }
 }

@@ -7,8 +7,10 @@ package com.x_twitter_scraper.api.services.blocking
 import com.google.errorprone.annotations.MustBeClosed
 import com.x_twitter_scraper.api.core.ClientOptions
 import com.x_twitter_scraper.api.core.RequestOptions
+import com.x_twitter_scraper.api.core.http.CursorAutoPager
 import com.x_twitter_scraper.api.core.http.HttpResponseFor
 import com.x_twitter_scraper.api.core.http.StreamResponse
+import com.x_twitter_scraper.api.core.http.toCursorPage
 import com.x_twitter_scraper.api.models.events.Event
 import com.x_twitter_scraper.api.models.events.EventDetail
 import com.x_twitter_scraper.api.models.events.EventListParams
@@ -77,6 +79,25 @@ interface EventService {
     /** @see list */
     fun list(requestOptions: RequestOptions): EventListResponse =
         list(EventListParams.none(), requestOptions)
+
+    /** Lazily iterates all pages of [list] following `nextCursor` while `hasMore` is true. */
+    fun listAutoPaginate(): CursorAutoPager<Event> = listAutoPaginate(EventListParams.none())
+
+    /** @see listAutoPaginate */
+    fun listAutoPaginate(params: EventListParams): CursorAutoPager<Event> =
+        listAutoPaginate(params, RequestOptions.none())
+
+    /** @see listAutoPaginate */
+    fun listAutoPaginate(
+        params: EventListParams,
+        requestOptions: RequestOptions,
+    ): CursorAutoPager<Event> =
+        CursorAutoPager(
+            { list(params, requestOptions).toCursorPage() },
+            { cursor ->
+                list(params.toBuilder().cursor(cursor).build(), requestOptions).toCursorPage()
+            },
+        )
 
     /**
      * Streams the account's monitor events as server-sent events, each named by its event type and

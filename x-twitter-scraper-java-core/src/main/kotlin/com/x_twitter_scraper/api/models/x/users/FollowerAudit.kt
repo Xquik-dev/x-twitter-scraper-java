@@ -1370,6 +1370,7 @@ private constructor(
         private val id: JsonField<String>,
         private val percent: JsonField<Double>,
         private val points: JsonField<Long>,
+        private val unknownCounts: JsonField<List<UnknownCount>>,
         private val additionalProperties: MutableMap<String, JsonValue>,
     ) {
 
@@ -1379,7 +1380,10 @@ private constructor(
             @JsonProperty("id") @ExcludeMissing id: JsonField<String> = JsonMissing.of(),
             @JsonProperty("percent") @ExcludeMissing percent: JsonField<Double> = JsonMissing.of(),
             @JsonProperty("points") @ExcludeMissing points: JsonField<Long> = JsonMissing.of(),
-        ) : this(count, id, percent, points, mutableMapOf())
+            @JsonProperty("unknownCounts")
+            @ExcludeMissing
+            unknownCounts: JsonField<List<UnknownCount>> = JsonMissing.of(),
+        ) : this(count, id, percent, points, unknownCounts, mutableMapOf())
 
         /**
          * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or
@@ -1404,6 +1408,14 @@ private constructor(
          *   is unexpectedly missing or null.
          */
         fun points(): Long = points.getRequired("points")
+
+        /**
+         * Counts this signal needs that X sent for none of the followers read.
+         *
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+         */
+        fun unknownCounts(): Optional<List<UnknownCount>> =
+            unknownCounts.getOptional("unknownCounts")
 
         /**
          * Returns the raw JSON value of [count].
@@ -1432,6 +1444,16 @@ private constructor(
          * Unlike [points], this method doesn't throw if the JSON field has an unexpected type.
          */
         @JsonProperty("points") @ExcludeMissing fun _points(): JsonField<Long> = points
+
+        /**
+         * Returns the raw JSON value of [unknownCounts].
+         *
+         * Unlike [unknownCounts], this method doesn't throw if the JSON field has an unexpected
+         * type.
+         */
+        @JsonProperty("unknownCounts")
+        @ExcludeMissing
+        fun _unknownCounts(): JsonField<List<UnknownCount>> = unknownCounts
 
         @JsonAnySetter
         private fun putAdditionalProperty(key: String, value: JsonValue) {
@@ -1468,6 +1490,7 @@ private constructor(
             private var id: JsonField<String>? = null
             private var percent: JsonField<Double>? = null
             private var points: JsonField<Long>? = null
+            private var unknownCounts: JsonField<MutableList<UnknownCount>>? = null
             private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
             @JvmSynthetic
@@ -1476,6 +1499,7 @@ private constructor(
                 id = signal.id
                 percent = signal.percent
                 points = signal.points
+                unknownCounts = signal.unknownCounts.map { it.toMutableList() }
                 additionalProperties = signal.additionalProperties.toMutableMap()
             }
 
@@ -1498,6 +1522,27 @@ private constructor(
 
             /** Sets [Builder.points] to an arbitrary JSON value. */
             fun points(points: JsonField<Long>) = apply { this.points = points }
+
+            /** Counts this signal needs that X sent for none of the followers read. */
+            fun unknownCounts(unknownCounts: List<UnknownCount>) =
+                unknownCounts(JsonField.of(unknownCounts))
+
+            /** Sets [Builder.unknownCounts] to an arbitrary JSON value. */
+            fun unknownCounts(unknownCounts: JsonField<List<UnknownCount>>) = apply {
+                this.unknownCounts = unknownCounts.map { it.toMutableList() }
+            }
+
+            /**
+             * Adds a single [UnknownCount] to [unknownCounts].
+             *
+             * @throws IllegalStateException if the field was previously set to a non-list.
+             */
+            fun addUnknownCount(unknownCount: UnknownCount) = apply {
+                unknownCounts =
+                    (unknownCounts ?: JsonField.of(mutableListOf())).also {
+                        checkKnown("unknownCounts", it).add(unknownCount)
+                    }
+            }
 
             fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
                 this.additionalProperties.clear()
@@ -1539,6 +1584,7 @@ private constructor(
                     checkRequired("id", id),
                     checkRequired("percent", percent),
                     checkRequired("points", points),
+                    (unknownCounts ?: JsonMissing.of()).map { it.toImmutable() },
                     additionalProperties.toMutableMap(),
                 )
         }
@@ -1563,6 +1609,7 @@ private constructor(
             id()
             percent()
             points()
+            unknownCounts().ifPresent { it.forEach { it.validate() } }
             validated = true
         }
 
@@ -1579,7 +1626,132 @@ private constructor(
             (if (count.asKnown().isPresent) 1 else 0) +
                 (if (id.asKnown().isPresent) 1 else 0) +
                 (if (percent.asKnown().isPresent) 1 else 0) +
-                (if (points.asKnown().isPresent) 1 else 0)
+                (if (points.asKnown().isPresent) 1 else 0) +
+                (unknownCounts.asKnown().getOrNull()?.sumOf { it.validity() } ?: 0)
+
+        /** A count a follower audit signal needs that X did not send. */
+        class UnknownCount @JsonCreator private constructor(private val value: JsonField<String>) :
+            Enum {
+
+            /** Returns this class instance's raw value. */
+            @com.fasterxml.jackson.annotation.JsonValue fun _value(): JsonField<String> = value
+
+            companion object {
+
+                @JvmField val FOLLOWERS = of("followers")
+
+                @JvmField val FOLLOWING = of("following")
+
+                @JvmField val LIKES = of("likes")
+
+                @JvmField val LISTED = of("listed")
+
+                @JvmField val POSTS = of("posts")
+
+                @JvmStatic fun of(value: String) = UnknownCount(JsonField.of(value))
+            }
+
+            /** An enum containing [UnknownCount]'s known values. */
+            enum class Known {
+                FOLLOWERS,
+                FOLLOWING,
+                LIKES,
+                LISTED,
+                POSTS,
+            }
+
+            /**
+             * An enum containing [UnknownCount]'s known values, as well as an [_UNKNOWN] member.
+             */
+            enum class Value {
+                FOLLOWERS,
+                FOLLOWING,
+                LIKES,
+                LISTED,
+                POSTS,
+                /**
+                 * An enum member indicating that [UnknownCount] was instantiated with an unknown
+                 * value.
+                 */
+                _UNKNOWN,
+            }
+
+            /**
+             * Returns an enum member corresponding to this class instance's value, or
+             * [Value._UNKNOWN] if unknown.
+             */
+            fun value(): Value =
+                when (this) {
+                    FOLLOWERS -> Value.FOLLOWERS
+                    FOLLOWING -> Value.FOLLOWING
+                    LIKES -> Value.LIKES
+                    LISTED -> Value.LISTED
+                    POSTS -> Value.POSTS
+                    else -> Value._UNKNOWN
+                }
+
+            /**
+             * Returns an enum member corresponding to this class instance's value.
+             *
+             * @throws XTwitterScraperInvalidDataException if this class instance's value is not a
+             *   known member.
+             */
+            fun known(): Known =
+                when (this) {
+                    FOLLOWERS -> Known.FOLLOWERS
+                    FOLLOWING -> Known.FOLLOWING
+                    LIKES -> Known.LIKES
+                    LISTED -> Known.LISTED
+                    POSTS -> Known.POSTS
+                    else ->
+                        throw XTwitterScraperInvalidDataException("Unknown UnknownCount: $value")
+                }
+
+            /**
+             * Returns this class instance's primitive wire representation.
+             *
+             * @throws XTwitterScraperInvalidDataException if this class instance's value does not
+             *   have the expected primitive type.
+             */
+            fun asString(): String =
+                _value().asString().orElseThrow {
+                    XTwitterScraperInvalidDataException("Value is not a String")
+                }
+
+            private var validated: Boolean = false
+
+            /** Validates that this value is a known member. */
+            fun validate(): UnknownCount = apply {
+                if (validated) {
+                    return@apply
+                }
+
+                known()
+                validated = true
+            }
+
+            fun isValid(): Boolean =
+                try {
+                    validate()
+                    true
+                } catch (e: XTwitterScraperInvalidDataException) {
+                    false
+                }
+
+            @JvmSynthetic internal fun validity(): Int = if (value() == Value._UNKNOWN) 0 else 1
+
+            override fun equals(other: Any?): Boolean {
+                if (this === other) {
+                    return true
+                }
+
+                return other is UnknownCount && value == other.value
+            }
+
+            override fun hashCode() = value.hashCode()
+
+            override fun toString() = value.toString()
+        }
 
         override fun equals(other: Any?): Boolean {
             if (this === other) {
@@ -1591,17 +1763,18 @@ private constructor(
                 id == other.id &&
                 percent == other.percent &&
                 points == other.points &&
+                unknownCounts == other.unknownCounts &&
                 additionalProperties == other.additionalProperties
         }
 
         private val hashCode: Int by lazy {
-            Objects.hash(count, id, percent, points, additionalProperties)
+            Objects.hash(count, id, percent, points, unknownCounts, additionalProperties)
         }
 
         override fun hashCode(): Int = hashCode
 
         override fun toString() =
-            "Signal{count=$count, id=$id, percent=$percent, points=$points, additionalProperties=$additionalProperties}"
+            "Signal{count=$count, id=$id, percent=$percent, points=$points, unknownCounts=$unknownCounts, additionalProperties=$additionalProperties}"
     }
 
     class ArrivalBand
@@ -2534,6 +2707,7 @@ private constructor(
         private val joinedAtMs: JsonField<Long>,
         private val owner: JsonField<String>,
         private val pictureUrl: JsonField<String>,
+        private val unknownCounts: JsonField<List<UnknownCount>>,
         private val additionalProperties: MutableMap<String, JsonValue>,
     ) {
 
@@ -2567,6 +2741,9 @@ private constructor(
             @JsonProperty("pictureUrl")
             @ExcludeMissing
             pictureUrl: JsonField<String> = JsonMissing.of(),
+            @JsonProperty("unknownCounts")
+            @ExcludeMissing
+            unknownCounts: JsonField<List<UnknownCount>> = JsonMissing.of(),
         ) : this(
             class_,
             followers,
@@ -2582,6 +2759,7 @@ private constructor(
             joinedAtMs,
             owner,
             pictureUrl,
+            unknownCounts,
             mutableMapOf(),
         )
 
@@ -2665,6 +2843,14 @@ private constructor(
 
         /** @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type. */
         fun pictureUrl(): Optional<String> = pictureUrl.getOptional("pictureUrl")
+
+        /**
+         * Counts X did not send for this follower.
+         *
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+         */
+        fun unknownCounts(): Optional<List<UnknownCount>> =
+            unknownCounts.getOptional("unknownCounts")
 
         /**
          * Returns the raw JSON value of [class_].
@@ -2766,6 +2952,16 @@ private constructor(
         @ExcludeMissing
         fun _pictureUrl(): JsonField<String> = pictureUrl
 
+        /**
+         * Returns the raw JSON value of [unknownCounts].
+         *
+         * Unlike [unknownCounts], this method doesn't throw if the JSON field has an unexpected
+         * type.
+         */
+        @JsonProperty("unknownCounts")
+        @ExcludeMissing
+        fun _unknownCounts(): JsonField<List<UnknownCount>> = unknownCounts
+
         @JsonAnySetter
         private fun putAdditionalProperty(key: String, value: JsonValue) {
             additionalProperties.put(key, value)
@@ -2818,6 +3014,7 @@ private constructor(
             private var joinedAtMs: JsonField<Long> = JsonMissing.of()
             private var owner: JsonField<String> = JsonMissing.of()
             private var pictureUrl: JsonField<String> = JsonMissing.of()
+            private var unknownCounts: JsonField<MutableList<UnknownCount>>? = null
             private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
             @JvmSynthetic
@@ -2836,6 +3033,7 @@ private constructor(
                 joinedAtMs = auditedFollower.joinedAtMs
                 owner = auditedFollower.owner
                 pictureUrl = auditedFollower.pictureUrl
+                unknownCounts = auditedFollower.unknownCounts.map { it.toMutableList() }
                 additionalProperties = auditedFollower.additionalProperties.toMutableMap()
             }
 
@@ -2925,6 +3123,27 @@ private constructor(
             /** Sets [Builder.pictureUrl] to an arbitrary JSON value. */
             fun pictureUrl(pictureUrl: JsonField<String>) = apply { this.pictureUrl = pictureUrl }
 
+            /** Counts X did not send for this follower. */
+            fun unknownCounts(unknownCounts: List<UnknownCount>) =
+                unknownCounts(JsonField.of(unknownCounts))
+
+            /** Sets [Builder.unknownCounts] to an arbitrary JSON value. */
+            fun unknownCounts(unknownCounts: JsonField<List<UnknownCount>>) = apply {
+                this.unknownCounts = unknownCounts.map { it.toMutableList() }
+            }
+
+            /**
+             * Adds a single [UnknownCount] to [unknownCounts].
+             *
+             * @throws IllegalStateException if the field was previously set to a non-list.
+             */
+            fun addUnknownCount(unknownCount: UnknownCount) = apply {
+                unknownCounts =
+                    (unknownCounts ?: JsonField.of(mutableListOf())).also {
+                        checkKnown("unknownCounts", it).add(unknownCount)
+                    }
+            }
+
             fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
                 this.additionalProperties.clear()
                 putAllAdditionalProperties(additionalProperties)
@@ -2982,6 +3201,7 @@ private constructor(
                     joinedAtMs,
                     owner,
                     pictureUrl,
+                    (unknownCounts ?: JsonMissing.of()).map { it.toImmutable() },
                     additionalProperties.toMutableMap(),
                 )
         }
@@ -3016,6 +3236,7 @@ private constructor(
             joinedAtMs()
             owner()
             pictureUrl()
+            unknownCounts().ifPresent { it.forEach { it.validate() } }
             validated = true
         }
 
@@ -3042,7 +3263,126 @@ private constructor(
                 (if (userName.asKnown().isPresent) 1 else 0) +
                 (if (joinedAtMs.asKnown().isPresent) 1 else 0) +
                 (if (owner.asKnown().isPresent) 1 else 0) +
-                (if (pictureUrl.asKnown().isPresent) 1 else 0)
+                (if (pictureUrl.asKnown().isPresent) 1 else 0) +
+                (unknownCounts.asKnown().getOrNull()?.sumOf { it.validity() } ?: 0)
+
+        /** A count X did not send for an audited follower. */
+        class UnknownCount @JsonCreator private constructor(private val value: JsonField<String>) :
+            Enum {
+
+            /** Returns this class instance's raw value. */
+            @com.fasterxml.jackson.annotation.JsonValue fun _value(): JsonField<String> = value
+
+            companion object {
+
+                @JvmField val FOLLOWERS = of("followers")
+
+                @JvmField val FOLLOWING = of("following")
+
+                @JvmField val LIKES = of("likes")
+
+                @JvmField val POSTS = of("posts")
+
+                @JvmStatic fun of(value: String) = UnknownCount(JsonField.of(value))
+            }
+
+            /** An enum containing [UnknownCount]'s known values. */
+            enum class Known {
+                FOLLOWERS,
+                FOLLOWING,
+                LIKES,
+                POSTS,
+            }
+
+            /**
+             * An enum containing [UnknownCount]'s known values, as well as an [_UNKNOWN] member.
+             */
+            enum class Value {
+                FOLLOWERS,
+                FOLLOWING,
+                LIKES,
+                POSTS,
+                /**
+                 * An enum member indicating that [UnknownCount] was instantiated with an unknown
+                 * value.
+                 */
+                _UNKNOWN,
+            }
+
+            /**
+             * Returns an enum member corresponding to this class instance's value, or
+             * [Value._UNKNOWN] if unknown.
+             */
+            fun value(): Value =
+                when (this) {
+                    FOLLOWERS -> Value.FOLLOWERS
+                    FOLLOWING -> Value.FOLLOWING
+                    LIKES -> Value.LIKES
+                    POSTS -> Value.POSTS
+                    else -> Value._UNKNOWN
+                }
+
+            /**
+             * Returns an enum member corresponding to this class instance's value.
+             *
+             * @throws XTwitterScraperInvalidDataException if this class instance's value is not a
+             *   known member.
+             */
+            fun known(): Known =
+                when (this) {
+                    FOLLOWERS -> Known.FOLLOWERS
+                    FOLLOWING -> Known.FOLLOWING
+                    LIKES -> Known.LIKES
+                    POSTS -> Known.POSTS
+                    else ->
+                        throw XTwitterScraperInvalidDataException("Unknown UnknownCount: $value")
+                }
+
+            /**
+             * Returns this class instance's primitive wire representation.
+             *
+             * @throws XTwitterScraperInvalidDataException if this class instance's value does not
+             *   have the expected primitive type.
+             */
+            fun asString(): String =
+                _value().asString().orElseThrow {
+                    XTwitterScraperInvalidDataException("Value is not a String")
+                }
+
+            private var validated: Boolean = false
+
+            /** Validates that this value is a known member. */
+            fun validate(): UnknownCount = apply {
+                if (validated) {
+                    return@apply
+                }
+
+                known()
+                validated = true
+            }
+
+            fun isValid(): Boolean =
+                try {
+                    validate()
+                    true
+                } catch (e: XTwitterScraperInvalidDataException) {
+                    false
+                }
+
+            @JvmSynthetic internal fun validity(): Int = if (value() == Value._UNKNOWN) 0 else 1
+
+            override fun equals(other: Any?): Boolean {
+                if (this === other) {
+                    return true
+                }
+
+                return other is UnknownCount && value == other.value
+            }
+
+            override fun hashCode() = value.hashCode()
+
+            override fun toString() = value.toString()
+        }
 
         override fun equals(other: Any?): Boolean {
             if (this === other) {
@@ -3064,6 +3404,7 @@ private constructor(
                 joinedAtMs == other.joinedAtMs &&
                 owner == other.owner &&
                 pictureUrl == other.pictureUrl &&
+                unknownCounts == other.unknownCounts &&
                 additionalProperties == other.additionalProperties
         }
 
@@ -3083,6 +3424,7 @@ private constructor(
                 joinedAtMs,
                 owner,
                 pictureUrl,
+                unknownCounts,
                 additionalProperties,
             )
         }
@@ -3090,7 +3432,7 @@ private constructor(
         override fun hashCode(): Int = hashCode
 
         override fun toString() =
-            "AuditedFollower{class_=$class_, followers=$followers, following=$following, id=$id, likes=$likes, name=$name, position=$position, posts=$posts, score=$score, signals=$signals, userName=$userName, joinedAtMs=$joinedAtMs, owner=$owner, pictureUrl=$pictureUrl, additionalProperties=$additionalProperties}"
+            "AuditedFollower{class_=$class_, followers=$followers, following=$following, id=$id, likes=$likes, name=$name, position=$position, posts=$posts, score=$score, signals=$signals, userName=$userName, joinedAtMs=$joinedAtMs, owner=$owner, pictureUrl=$pictureUrl, unknownCounts=$unknownCounts, additionalProperties=$additionalProperties}"
     }
 
     override fun equals(other: Any?): Boolean {

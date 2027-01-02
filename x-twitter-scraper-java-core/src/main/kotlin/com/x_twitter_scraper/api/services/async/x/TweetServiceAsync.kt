@@ -6,9 +6,12 @@ package com.x_twitter_scraper.api.services.async.x
 
 import com.x_twitter_scraper.api.core.ClientOptions
 import com.x_twitter_scraper.api.core.RequestOptions
+import com.x_twitter_scraper.api.core.http.AsyncCursorAutoPager
 import com.x_twitter_scraper.api.core.http.HttpResponseFor
+import com.x_twitter_scraper.api.core.http.toCursorPage
 import com.x_twitter_scraper.api.models.PaginatedTweets
 import com.x_twitter_scraper.api.models.PaginatedUsers
+import com.x_twitter_scraper.api.models.SearchTweet
 import com.x_twitter_scraper.api.models.x.tweets.TweetCheckRepostParams
 import com.x_twitter_scraper.api.models.x.tweets.TweetCheckRepostResponse
 import com.x_twitter_scraper.api.models.x.tweets.TweetCreateParams
@@ -356,6 +359,28 @@ interface TweetServiceAsync {
     fun getQuotes(id: String, requestOptions: RequestOptions): CompletableFuture<PaginatedTweets> =
         getQuotes(id, TweetGetQuotesParams.none(), requestOptions)
 
+    /** Asynchronously iterates all quote tweet pages for [getQuotes]. */
+    fun getQuotesAutoPaginate(id: String): AsyncCursorAutoPager<SearchTweet> =
+        getQuotesAutoPaginate(TweetGetQuotesParams.builder().id(id).build())
+
+    /** @see getQuotesAutoPaginate */
+    fun getQuotesAutoPaginate(params: TweetGetQuotesParams): AsyncCursorAutoPager<SearchTweet> =
+        getQuotesAutoPaginate(params, RequestOptions.none())
+
+    /** @see getQuotesAutoPaginate */
+    fun getQuotesAutoPaginate(
+        params: TweetGetQuotesParams,
+        requestOptions: RequestOptions,
+    ): AsyncCursorAutoPager<SearchTweet> =
+        AsyncCursorAutoPager(
+            { getQuotes(params, requestOptions).thenApply { it.toCursorPage() } },
+            { cursor ->
+                getQuotes(params.toBuilder().cursor(cursor).build(), requestOptions).thenApply {
+                    it.toCursorPage()
+                }
+            },
+        )
+
     /**
      * Returns direct replies. Omit mode for automatic maximum coverage with resumable pagination.
      * Complete mode returns nested replies, diagnostics, and 424 when direct coverage stays below
@@ -394,6 +419,28 @@ interface TweetServiceAsync {
         requestOptions: RequestOptions,
     ): CompletableFuture<TweetGetRepliesResponse> =
         getReplies(id, TweetGetRepliesParams.none(), requestOptions)
+
+    /** Asynchronously iterates all reply pages for [getReplies]. */
+    fun getRepliesAutoPaginate(id: String): AsyncCursorAutoPager<SearchTweet> =
+        getRepliesAutoPaginate(TweetGetRepliesParams.builder().id(id).build())
+
+    /** @see getRepliesAutoPaginate */
+    fun getRepliesAutoPaginate(params: TweetGetRepliesParams): AsyncCursorAutoPager<SearchTweet> =
+        getRepliesAutoPaginate(params, RequestOptions.none())
+
+    /** @see getRepliesAutoPaginate */
+    fun getRepliesAutoPaginate(
+        params: TweetGetRepliesParams,
+        requestOptions: RequestOptions,
+    ): AsyncCursorAutoPager<SearchTweet> =
+        AsyncCursorAutoPager(
+            { getReplies(params, requestOptions).thenApply { it.toCursorPage() } },
+            { cursor ->
+                getReplies(params.toBuilder().cursor(cursor).build(), requestOptions).thenApply {
+                    it.toCursorPage()
+                }
+            },
+        )
 
     /**
      * Returns the user IDs of a post's reposters, in the order & pages of
@@ -595,6 +642,24 @@ interface TweetServiceAsync {
         params: TweetSearchParams,
         requestOptions: RequestOptions = RequestOptions.none(),
     ): CompletableFuture<TweetSearchResponse>
+
+    /** Asynchronously iterates all search result pages for [search]. */
+    fun searchAutoPaginate(params: TweetSearchParams): AsyncCursorAutoPager<SearchTweet> =
+        searchAutoPaginate(params, RequestOptions.none())
+
+    /** @see searchAutoPaginate */
+    fun searchAutoPaginate(
+        params: TweetSearchParams,
+        requestOptions: RequestOptions,
+    ): AsyncCursorAutoPager<SearchTweet> =
+        AsyncCursorAutoPager(
+            { search(params, requestOptions).thenApply { it.toCursorPage() } },
+            { cursor ->
+                search(params.toBuilder().cursor(cursor).build(), requestOptions).thenApply {
+                    it.toCursorPage()
+                }
+            },
+        )
 
     /**
      * Returns X's own translation of 1 public tweet into the language you pick, with the links,

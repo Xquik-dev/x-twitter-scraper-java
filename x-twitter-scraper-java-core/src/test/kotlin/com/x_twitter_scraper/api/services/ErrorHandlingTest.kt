@@ -18,6 +18,7 @@ import com.x_twitter_scraper.api.core.jsonMapper
 import com.x_twitter_scraper.api.errors.BadRequestException
 import com.x_twitter_scraper.api.errors.InternalServerException
 import com.x_twitter_scraper.api.errors.NotFoundException
+import com.x_twitter_scraper.api.errors.PaymentRequiredException
 import com.x_twitter_scraper.api.errors.PermissionDeniedException
 import com.x_twitter_scraper.api.errors.RateLimitException
 import com.x_twitter_scraper.api.errors.UnauthorizedException
@@ -124,6 +125,46 @@ internal class ErrorHandlingTest {
         val e = assertThrows<UnauthorizedException> { accountService.retrieve() }
 
         assertThat(e.statusCode()).isEqualTo(401)
+        assertThat(e.headers().toMap()).contains(entry(HEADER_NAME, listOf(HEADER_VALUE)))
+        assertThat(e.body()).isEqualTo(ERROR_JSON)
+    }
+
+    @Test
+    fun accountRetrieve402() {
+        val accountService = client.account()
+        stubFor(
+            get(anyUrl())
+                .willReturn(
+                    status(402)
+                        .withHeader(HEADER_NAME, HEADER_VALUE)
+                        .withHeader("Payment-Required", "x402-token")
+                        .withHeader("WWW-Authenticate", "Payment realm=\"xquik\"")
+                        .withBody(ERROR_JSON_BYTES)
+                )
+        )
+
+        val e = assertThrows<PaymentRequiredException> { accountService.retrieve() }
+
+        assertThat(e.statusCode()).isEqualTo(402)
+        assertThat(e.headers().toMap()).contains(entry(HEADER_NAME, listOf(HEADER_VALUE)))
+        assertThat(e.paymentRequiredHeader()).contains("x402-token")
+        assertThat(e.wwwAuthenticateHeader()).contains("Payment realm=\"xquik\"")
+        assertThat(e.body()).isEqualTo(ERROR_JSON)
+    }
+
+    @Test
+    fun accountRetrieve402WithRawResponse() {
+        val accountService = client.account().withRawResponse()
+        stubFor(
+            get(anyUrl())
+                .willReturn(
+                    status(402).withHeader(HEADER_NAME, HEADER_VALUE).withBody(ERROR_JSON_BYTES)
+                )
+        )
+
+        val e = assertThrows<PaymentRequiredException> { accountService.retrieve() }
+
+        assertThat(e.statusCode()).isEqualTo(402)
         assertThat(e.headers().toMap()).contains(entry(HEADER_NAME, listOf(HEADER_VALUE)))
         assertThat(e.body()).isEqualTo(ERROR_JSON)
     }

@@ -16,6 +16,8 @@ import com.x_twitter_scraper.api.core.checkRequired
 import com.x_twitter_scraper.api.errors.XTwitterScraperInvalidDataException
 import java.util.Collections
 import java.util.Objects
+import java.util.Optional
+import kotlin.jvm.optionals.getOrNull
 
 /** A community metric for X's latest period & its percent change. */
 class CommunityAnalyticsMetric
@@ -35,12 +37,11 @@ private constructor(
     ) : this(count, changePercent, mutableMapOf())
 
     /**
-     * Total for this metric during X's latest period.
+     * Total for this metric during X's latest period, or null when unavailable.
      *
-     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type or is
-     *   unexpectedly missing or null.
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
      */
-    fun count(): Long = count.getRequired("count")
+    fun count(): Optional<Long> = count.getOptional("count")
 
     /**
      * Change in percent from the same figure 1 day earlier. Values stay unrounded.
@@ -106,8 +107,14 @@ private constructor(
             additionalProperties = communityAnalyticsMetric.additionalProperties.toMutableMap()
         }
 
-        /** Total for this metric during X's latest period. */
-        fun count(count: Long) = count(JsonField.of(count))
+        /** Total for this metric during X's latest period, or null when unavailable. */
+        fun count(count: Long?) = count(JsonField.ofNullable(count))
+
+        /** Alias for [Builder.count]. */
+        fun count(count: Long) = count(count as Long?)
+
+        /** Alias for calling [Builder.count] with `count.orElse(null)`. */
+        fun count(count: Optional<Long>) = count(count.getOrNull())
 
         /** Sets [Builder.count] to an arbitrary JSON value. */
         fun count(count: JsonField<Long>) = apply { this.count = count }

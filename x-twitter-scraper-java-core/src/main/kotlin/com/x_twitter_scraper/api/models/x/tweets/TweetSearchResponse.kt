@@ -295,6 +295,7 @@ private constructor(
         private val hiddenTimeline: JsonField<Boolean>,
         private val endReason: JsonField<CoverageEndReason>,
         private val windowComplete: JsonField<Boolean>,
+        private val complete: JsonField<Boolean>,
         private val additionalProperties: MutableMap<String, JsonValue>,
     ) {
 
@@ -336,6 +337,9 @@ private constructor(
             @JsonProperty("windowComplete")
             @ExcludeMissing
             windowComplete: JsonField<Boolean> = JsonMissing.of(),
+            @JsonProperty("complete")
+            @ExcludeMissing
+            complete: JsonField<Boolean> = JsonMissing.of(),
         ) : this(
             hasNextPage,
             nextCursor,
@@ -349,6 +353,7 @@ private constructor(
             hiddenTimeline,
             endReason,
             windowComplete,
+            complete,
             mutableMapOf(),
         )
 
@@ -365,6 +370,7 @@ private constructor(
                 .hiddenTimeline(hiddenTimeline)
                 .endReason(endReason)
                 .windowComplete(windowComplete)
+                .complete(complete)
                 .build()
 
         /**
@@ -450,6 +456,13 @@ private constructor(
          * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
          */
         fun windowComplete(): Optional<Boolean> = windowComplete.getOptional("windowComplete")
+
+        /**
+         * Present as false only on cursor pages when X search was busy and the page ended early.
+         *
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+         */
+        fun complete(): Optional<Boolean> = complete.getOptional("complete")
 
         /**
          * Returns the raw JSON value of [hasNextPage].
@@ -560,6 +573,13 @@ private constructor(
         @ExcludeMissing
         fun _windowComplete(): JsonField<Boolean> = windowComplete
 
+        /**
+         * Returns the raw JSON value of [complete].
+         *
+         * Unlike [complete], this method doesn't throw if the JSON field has an unexpected type.
+         */
+        @JsonProperty("complete") @ExcludeMissing fun _complete(): JsonField<Boolean> = complete
+
         @JsonAnySetter
         private fun putAdditionalProperty(key: String, value: JsonValue) {
             additionalProperties.put(key, value)
@@ -604,6 +624,7 @@ private constructor(
             private var hiddenTimeline: JsonField<Boolean> = JsonMissing.of()
             private var endReason: JsonField<CoverageEndReason> = JsonMissing.of()
             private var windowComplete: JsonField<Boolean> = JsonMissing.of()
+            private var complete: JsonField<Boolean> = JsonMissing.of()
             private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
             @JvmSynthetic
@@ -620,6 +641,7 @@ private constructor(
                 hiddenTimeline = tweetSearchCoverageResponse.hiddenTimeline
                 endReason = tweetSearchCoverageResponse.endReason
                 windowComplete = tweetSearchCoverageResponse.windowComplete
+                complete = tweetSearchCoverageResponse.complete
                 additionalProperties =
                     tweetSearchCoverageResponse.additionalProperties.toMutableMap()
             }
@@ -743,6 +765,15 @@ private constructor(
                 this.windowComplete = windowComplete
             }
 
+            /**
+             * Present as false only on cursor pages when X search was busy and the page ended
+             * early.
+             */
+            fun complete(complete: Boolean) = complete(JsonField.of(complete))
+
+            /** Sets [Builder.complete] to an arbitrary JSON value. */
+            fun complete(complete: JsonField<Boolean>) = apply { this.complete = complete }
+
             fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
                 this.additionalProperties.clear()
                 putAllAdditionalProperties(additionalProperties)
@@ -791,6 +822,7 @@ private constructor(
                     hiddenTimeline,
                     endReason,
                     windowComplete,
+                    complete,
                     additionalProperties.toMutableMap(),
                 )
         }
@@ -823,6 +855,7 @@ private constructor(
             hiddenTimeline()
             endReason().ifPresent { it.validate() }
             windowComplete()
+            complete()
             validated = true
         }
 
@@ -847,7 +880,8 @@ private constructor(
                 (if (searchedQuery.asKnown().isPresent) 1 else 0) +
                 (if (hiddenTimeline.asKnown().isPresent) 1 else 0) +
                 (endReason.asKnown().getOrNull()?.validity() ?: 0) +
-                (if (windowComplete.asKnown().isPresent) 1 else 0)
+                (if (windowComplete.asKnown().isPresent) 1 else 0) +
+                (if (complete.asKnown().isPresent) 1 else 0)
 
         /** Coverage evidence across parallel search strategies. */
         class Diagnostic
@@ -2697,6 +2731,7 @@ private constructor(
                 hiddenTimeline == other.hiddenTimeline &&
                 endReason == other.endReason &&
                 windowComplete == other.windowComplete &&
+                complete == other.complete &&
                 additionalProperties == other.additionalProperties
         }
 
@@ -2714,6 +2749,7 @@ private constructor(
                 hiddenTimeline,
                 endReason,
                 windowComplete,
+                complete,
                 additionalProperties,
             )
         }
@@ -2721,6 +2757,6 @@ private constructor(
         override fun hashCode(): Int = hashCode
 
         override fun toString() =
-            "TweetSearchCoverageResponse{hasNextPage=$hasNextPage, nextCursor=$nextCursor, nextStep=$nextStep, tweets=$tweets, diagnostic=$diagnostic, filteredCount=$filteredCount, readBackTo=$readBackTo, searchContext=$searchContext, searchedQuery=$searchedQuery, hiddenTimeline=$hiddenTimeline, endReason=$endReason, windowComplete=$windowComplete, additionalProperties=$additionalProperties}"
+            "TweetSearchCoverageResponse{hasNextPage=$hasNextPage, nextCursor=$nextCursor, nextStep=$nextStep, tweets=$tweets, diagnostic=$diagnostic, filteredCount=$filteredCount, readBackTo=$readBackTo, searchContext=$searchContext, searchedQuery=$searchedQuery, hiddenTimeline=$hiddenTimeline, endReason=$endReason, windowComplete=$windowComplete, complete=$complete, additionalProperties=$additionalProperties}"
     }
 }

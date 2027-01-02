@@ -7,9 +7,12 @@ package com.x_twitter_scraper.api.services.blocking.x
 import com.google.errorprone.annotations.MustBeClosed
 import com.x_twitter_scraper.api.core.ClientOptions
 import com.x_twitter_scraper.api.core.RequestOptions
+import com.x_twitter_scraper.api.core.http.CursorAutoPager
 import com.x_twitter_scraper.api.core.http.HttpResponseFor
+import com.x_twitter_scraper.api.core.http.toCursorPage
 import com.x_twitter_scraper.api.models.PaginatedTweets
 import com.x_twitter_scraper.api.models.PaginatedUsers
+import com.x_twitter_scraper.api.models.SearchTweet
 import com.x_twitter_scraper.api.models.x.tweets.TweetCheckRepostParams
 import com.x_twitter_scraper.api.models.x.tweets.TweetCheckRepostResponse
 import com.x_twitter_scraper.api.models.x.tweets.TweetCreateParams
@@ -327,6 +330,26 @@ interface TweetService {
     fun getQuotes(id: String, requestOptions: RequestOptions): PaginatedTweets =
         getQuotes(id, TweetGetQuotesParams.none(), requestOptions)
 
+    /** Lazily iterates all quote tweet pages for [getQuotes]. */
+    fun getQuotesAutoPaginate(id: String): CursorAutoPager<SearchTweet> =
+        getQuotesAutoPaginate(TweetGetQuotesParams.builder().id(id).build())
+
+    /** @see getQuotesAutoPaginate */
+    fun getQuotesAutoPaginate(params: TweetGetQuotesParams): CursorAutoPager<SearchTweet> =
+        getQuotesAutoPaginate(params, RequestOptions.none())
+
+    /** @see getQuotesAutoPaginate */
+    fun getQuotesAutoPaginate(
+        params: TweetGetQuotesParams,
+        requestOptions: RequestOptions,
+    ): CursorAutoPager<SearchTweet> =
+        CursorAutoPager(
+            { getQuotes(params, requestOptions).toCursorPage() },
+            { cursor ->
+                getQuotes(params.toBuilder().cursor(cursor).build(), requestOptions).toCursorPage()
+            },
+        )
+
     /**
      * Returns direct replies. Omit mode for automatic maximum coverage with resumable pagination.
      * Complete mode returns nested replies, diagnostics, and 424 when direct coverage stays below
@@ -361,6 +384,26 @@ interface TweetService {
     /** @see getReplies */
     fun getReplies(id: String, requestOptions: RequestOptions): TweetGetRepliesResponse =
         getReplies(id, TweetGetRepliesParams.none(), requestOptions)
+
+    /** Lazily iterates all reply pages for [getReplies]. */
+    fun getRepliesAutoPaginate(id: String): CursorAutoPager<SearchTweet> =
+        getRepliesAutoPaginate(TweetGetRepliesParams.builder().id(id).build())
+
+    /** @see getRepliesAutoPaginate */
+    fun getRepliesAutoPaginate(params: TweetGetRepliesParams): CursorAutoPager<SearchTweet> =
+        getRepliesAutoPaginate(params, RequestOptions.none())
+
+    /** @see getRepliesAutoPaginate */
+    fun getRepliesAutoPaginate(
+        params: TweetGetRepliesParams,
+        requestOptions: RequestOptions,
+    ): CursorAutoPager<SearchTweet> =
+        CursorAutoPager(
+            { getReplies(params, requestOptions).toCursorPage() },
+            { cursor ->
+                getReplies(params.toBuilder().cursor(cursor).build(), requestOptions).toCursorPage()
+            },
+        )
 
     /**
      * Returns the user IDs of a post's reposters, in the order & pages of
@@ -542,6 +585,22 @@ interface TweetService {
         params: TweetSearchParams,
         requestOptions: RequestOptions = RequestOptions.none(),
     ): TweetSearchResponse
+
+    /** Lazily iterates all search result pages for [search]. */
+    fun searchAutoPaginate(params: TweetSearchParams): CursorAutoPager<SearchTweet> =
+        searchAutoPaginate(params, RequestOptions.none())
+
+    /** @see searchAutoPaginate */
+    fun searchAutoPaginate(
+        params: TweetSearchParams,
+        requestOptions: RequestOptions,
+    ): CursorAutoPager<SearchTweet> =
+        CursorAutoPager(
+            { search(params, requestOptions).toCursorPage() },
+            { cursor ->
+                search(params.toBuilder().cursor(cursor).build(), requestOptions).toCursorPage()
+            },
+        )
 
     /**
      * Returns X's own translation of 1 public tweet into the language you pick, with the links,

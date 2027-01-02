@@ -7,6 +7,8 @@ package com.x_twitter_scraper.api.services.async
 import com.x_twitter_scraper.api.core.ClientOptions
 import com.x_twitter_scraper.api.core.RequestOptions
 import com.x_twitter_scraper.api.core.http.HttpResponseFor
+import com.x_twitter_scraper.api.models.account.AccountClearXIdentityParams
+import com.x_twitter_scraper.api.models.account.AccountClearXIdentityResponse
 import com.x_twitter_scraper.api.models.account.AccountRetrieveParams
 import com.x_twitter_scraper.api.models.account.AccountRetrieveResponse
 import com.x_twitter_scraper.api.models.account.AccountSetXUsernameParams
@@ -49,6 +51,28 @@ interface AccountServiceAsync {
     /** @see retrieve */
     fun retrieve(requestOptions: RequestOptions): CompletableFuture<AccountRetrieveResponse> =
         retrieve(AccountRetrieveParams.none(), requestOptions)
+
+    /** Clear linked X username */
+    fun clearXIdentity(): CompletableFuture<AccountClearXIdentityResponse> =
+        clearXIdentity(AccountClearXIdentityParams.none())
+
+    /** @see clearXIdentity */
+    fun clearXIdentity(
+        params: AccountClearXIdentityParams = AccountClearXIdentityParams.none(),
+        requestOptions: RequestOptions = RequestOptions.none(),
+    ): CompletableFuture<AccountClearXIdentityResponse>
+
+    /** @see clearXIdentity */
+    fun clearXIdentity(
+        params: AccountClearXIdentityParams = AccountClearXIdentityParams.none()
+    ): CompletableFuture<AccountClearXIdentityResponse> =
+        clearXIdentity(params, RequestOptions.none())
+
+    /** @see clearXIdentity */
+    fun clearXIdentity(
+        requestOptions: RequestOptions
+    ): CompletableFuture<AccountClearXIdentityResponse> =
+        clearXIdentity(AccountClearXIdentityParams.none(), requestOptions)
 
     /** Set linked X username */
     fun setXUsername(
@@ -110,6 +134,31 @@ interface AccountServiceAsync {
             requestOptions: RequestOptions
         ): CompletableFuture<HttpResponseFor<AccountRetrieveResponse>> =
             retrieve(AccountRetrieveParams.none(), requestOptions)
+
+        /**
+         * Returns a raw HTTP response for `delete /account/x-identity`, but is otherwise the same
+         * as [AccountServiceAsync.clearXIdentity].
+         */
+        fun clearXIdentity(): CompletableFuture<HttpResponseFor<AccountClearXIdentityResponse>> =
+            clearXIdentity(AccountClearXIdentityParams.none())
+
+        /** @see clearXIdentity */
+        fun clearXIdentity(
+            params: AccountClearXIdentityParams = AccountClearXIdentityParams.none(),
+            requestOptions: RequestOptions = RequestOptions.none(),
+        ): CompletableFuture<HttpResponseFor<AccountClearXIdentityResponse>>
+
+        /** @see clearXIdentity */
+        fun clearXIdentity(
+            params: AccountClearXIdentityParams = AccountClearXIdentityParams.none()
+        ): CompletableFuture<HttpResponseFor<AccountClearXIdentityResponse>> =
+            clearXIdentity(params, RequestOptions.none())
+
+        /** @see clearXIdentity */
+        fun clearXIdentity(
+            requestOptions: RequestOptions
+        ): CompletableFuture<HttpResponseFor<AccountClearXIdentityResponse>> =
+            clearXIdentity(AccountClearXIdentityParams.none(), requestOptions)
 
         /**
          * Returns a raw HTTP response for `put /account/x-identity`, but is otherwise the same as

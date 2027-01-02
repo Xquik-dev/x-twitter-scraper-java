@@ -14,6 +14,7 @@ import com.x_twitter_scraper.api.core.http.HttpResponse.Handler
 import com.x_twitter_scraper.api.errors.BadRequestException
 import com.x_twitter_scraper.api.errors.InternalServerException
 import com.x_twitter_scraper.api.errors.NotFoundException
+import com.x_twitter_scraper.api.errors.PaymentRequiredException
 import com.x_twitter_scraper.api.errors.PermissionDeniedException
 import com.x_twitter_scraper.api.errors.RateLimitException
 import com.x_twitter_scraper.api.errors.UnauthorizedException
@@ -47,6 +48,11 @@ internal fun errorHandler(errorBodyHandler: Handler<JsonValue>): Handler<HttpRes
                         .build()
                 401 ->
                     throw UnauthorizedException.builder()
+                        .headers(response.headers())
+                        .body(errorBodyHandler.handle(response))
+                        .build()
+                402 ->
+                    throw PaymentRequiredException.builder()
                         .headers(response.headers())
                         .body(errorBodyHandler.handle(response))
                         .build()

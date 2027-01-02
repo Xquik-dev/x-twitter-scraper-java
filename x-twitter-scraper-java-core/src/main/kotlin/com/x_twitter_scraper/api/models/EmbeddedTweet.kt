@@ -103,6 +103,8 @@ private constructor(
     private val viewState: JsonField<String>,
     private val liveEventContext: JsonField<LiveEventContext>,
     private val unknownFields: JsonField<List<UnknownField>>,
+    private val isCopy: JsonField<Boolean>,
+    private val failedFields: JsonField<List<String>>,
     private val additionalProperties: MutableMap<String, JsonValue>,
 ) {
 
@@ -283,6 +285,10 @@ private constructor(
         @JsonProperty("unknownFields")
         @ExcludeMissing
         unknownFields: JsonField<List<UnknownField>> = JsonMissing.of(),
+        @JsonProperty("isCopy") @ExcludeMissing isCopy: JsonField<Boolean> = JsonMissing.of(),
+        @JsonProperty("failedFields")
+        @ExcludeMissing
+        failedFields: JsonField<List<String>> = JsonMissing.of(),
     ) : this(
         id,
         bookmarkCount,
@@ -357,6 +363,8 @@ private constructor(
         viewState,
         liveEventContext,
         unknownFields,
+        isCopy,
+        failedFields,
         mutableMapOf(),
     )
 
@@ -842,6 +850,20 @@ private constructor(
      * empty. Left out when X sent the text.
      */
     fun unknownFields(): Optional<List<UnknownField>> = unknownFields.getOptional("unknownFields")
+
+    /**
+     * True when this post row comes from a stored copy instead of a live read from X.
+     *
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+     */
+    fun isCopy(): Optional<Boolean> = isCopy.getOptional("isCopy")
+
+    /**
+     * Fields Xquik could not return on the author or an embedded post.
+     *
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+     */
+    fun failedFields(): Optional<List<String>> = failedFields.getOptional("failedFields")
 
     /**
      * Returns the raw JSON value of [id].
@@ -1457,6 +1479,22 @@ private constructor(
     @ExcludeMissing
     fun _unknownFields(): JsonField<List<UnknownField>> = unknownFields
 
+    /**
+     * Returns the raw JSON value of [isCopy].
+     *
+     * Unlike [isCopy], this method doesn't throw if the JSON field has an unexpected type.
+     */
+    @JsonProperty("isCopy") @ExcludeMissing fun _isCopy(): JsonField<Boolean> = isCopy
+
+    /**
+     * Returns the raw JSON value of [failedFields].
+     *
+     * Unlike [failedFields], this method doesn't throw if the JSON field has an unexpected type.
+     */
+    @JsonProperty("failedFields")
+    @ExcludeMissing
+    fun _failedFields(): JsonField<List<String>> = failedFields
+
     @JsonAnySetter
     private fun putAdditionalProperty(key: String, value: JsonValue) {
         additionalProperties.put(key, value)
@@ -1570,6 +1608,8 @@ private constructor(
         private var viewState: JsonField<String> = JsonMissing.of()
         private var liveEventContext: JsonField<LiveEventContext> = JsonMissing.of()
         private var unknownFields: JsonField<MutableList<UnknownField>>? = null
+        private var isCopy: JsonField<Boolean> = JsonMissing.of()
+        private var failedFields: JsonField<MutableList<String>>? = null
         private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
         @JvmSynthetic
@@ -1647,6 +1687,8 @@ private constructor(
             viewState = embeddedTweet.viewState
             liveEventContext = embeddedTweet.liveEventContext
             unknownFields = embeddedTweet.unknownFields.map { it.toMutableList() }
+            isCopy = embeddedTweet.isCopy
+            failedFields = embeddedTweet.failedFields.map { it.toMutableList() }
             additionalProperties = embeddedTweet.additionalProperties.toMutableMap()
         }
 
@@ -2322,6 +2364,28 @@ private constructor(
                 }
         }
 
+        /** True when this post row comes from a stored copy instead of a live read from X. */
+        fun isCopy(isCopy: Boolean) = isCopy(JsonField.of(isCopy))
+
+        /** Sets [Builder.isCopy] to an arbitrary JSON value. */
+        fun isCopy(isCopy: JsonField<Boolean>) = apply { this.isCopy = isCopy }
+
+        /** Fields Xquik could not return on the author or an embedded post. */
+        fun failedFields(failedFields: List<String>) = failedFields(JsonField.of(failedFields))
+
+        /** Sets [Builder.failedFields] to an arbitrary JSON value. */
+        fun failedFields(failedFields: JsonField<List<String>>) = apply {
+            this.failedFields = failedFields.map { it.toMutableList() }
+        }
+
+        /** Adds a single [String] to [failedFields]. */
+        fun addFailedField(failedField: String) = apply {
+            failedFields =
+                (failedFields ?: JsonField.of(mutableListOf())).also {
+                    checkKnown("failedFields", it).add(failedField)
+                }
+        }
+
         fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
             this.additionalProperties.clear()
             putAllAdditionalProperties(additionalProperties)
@@ -2435,6 +2499,8 @@ private constructor(
                 viewState,
                 liveEventContext,
                 (unknownFields ?: JsonMissing.of()).map { it.toImmutable() },
+                isCopy,
+                (failedFields ?: JsonMissing.of()).map { it.toImmutable() },
                 additionalProperties.toMutableMap(),
             )
     }
@@ -2527,6 +2593,8 @@ private constructor(
         viewState()
         liveEventContext().ifPresent { it.validate() }
         unknownFields().ifPresent { it.forEach { it.validate() } }
+        isCopy()
+        failedFields()
         validated = true
     }
 
@@ -2612,7 +2680,9 @@ private constructor(
             (if (url.asKnown().isPresent) 1 else 0) +
             (if (viewState.asKnown().isPresent) 1 else 0) +
             (liveEventContext.asKnown().getOrNull()?.validity() ?: 0) +
-            (unknownFields.asKnown().getOrNull()?.sumOf { it.validity() } ?: 0)
+            (unknownFields.asKnown().getOrNull()?.sumOf { it.validity() } ?: 0) +
+            (if (isCopy.asKnown().isPresent) 1 else 0) +
+            (failedFields.asKnown().getOrNull()?.size ?: 0)
 
     /** Article metadata attached to a tweet. */
     class Article
@@ -6278,6 +6348,8 @@ private constructor(
             viewState == other.viewState &&
             liveEventContext == other.liveEventContext &&
             unknownFields == other.unknownFields &&
+            isCopy == other.isCopy &&
+            failedFields == other.failedFields &&
             additionalProperties == other.additionalProperties
     }
 
@@ -6356,6 +6428,8 @@ private constructor(
             viewState,
             liveEventContext,
             unknownFields,
+            isCopy,
+            failedFields,
             additionalProperties,
         )
     }
@@ -6363,5 +6437,5 @@ private constructor(
     override fun hashCode(): Int = hashCode
 
     override fun toString() =
-        "EmbeddedTweet{id=$id, bookmarkCount=$bookmarkCount, unknownCounts=$unknownCounts, likeCount=$likeCount, quoteCount=$quoteCount, replyCount=$replyCount, retweetCount=$retweetCount, text=$text, viewCount=$viewCount, article=$article, author=$author, authorUnavailable=$authorUnavailable, card=$card, cashtagAttachments=$cashtagAttachments, communityId=$communityId, communityName=$communityName, communityNote=$communityNote, communityUnavailable=$communityUnavailable, contentDisclosure=$contentDisclosure, conversationControl=$conversationControl, conversationId=$conversationId, coordinates=$coordinates, createdAt=$createdAt, displayTextRange=$displayTextRange, edit=$edit, entities=$entities, exclusiveContent=$exclusiveContent, geo=$geo, grokShareAttachment=$grokShareAttachment, grokTranslatedPost=$grokTranslatedPost, hasCommunityNotes=$hasCommunityNotes, inReplyToId=$inReplyToId, inReplyToUserId=$inReplyToUserId, inReplyToUsername=$inReplyToUsername, interstitial=$interstitial, isLimitedReply=$isLimitedReply, isNoteTweet=$isNoteTweet, isPinned=$isPinned, isQuoteStatus=$isQuoteStatus, isReply=$isReply, isRetweet=$isRetweet, isTranslatable=$isTranslatable, jetfuelAttachment=$jetfuelAttachment, lang=$lang, limitedActions=$limitedActions, media=$media, noteTweet=$noteTweet, parentTweet=$parentTweet, place=$place, possiblySensitive=$possiblySensitive, postCta=$postCta, previousCounts=$previousCounts, quotedTweet=$quotedTweet, quotedTweetId=$quotedTweetId, quotedTweetPermalink=$quotedTweetPermalink, quotedTweetUnavailable=$quotedTweetUnavailable, reactionContext=$reactionContext, retweetedTweet=$retweetedTweet, retweetedAt=$retweetedAt, scopes=$scopes, softIntervention=$softIntervention, source=$source, sportsContext=$sportsContext, subscriberBadge=$subscriberBadge, textHighlights=$textHighlights, tombstone=$tombstone, type=$type, unavailableAuthorId=$unavailableAuthorId, unmentionedUserIds=$unmentionedUserIds, url=$url, viewState=$viewState, liveEventContext=$liveEventContext, unknownFields=$unknownFields, additionalProperties=$additionalProperties}"
+        "EmbeddedTweet{id=$id, bookmarkCount=$bookmarkCount, unknownCounts=$unknownCounts, likeCount=$likeCount, quoteCount=$quoteCount, replyCount=$replyCount, retweetCount=$retweetCount, text=$text, viewCount=$viewCount, article=$article, author=$author, authorUnavailable=$authorUnavailable, card=$card, cashtagAttachments=$cashtagAttachments, communityId=$communityId, communityName=$communityName, communityNote=$communityNote, communityUnavailable=$communityUnavailable, contentDisclosure=$contentDisclosure, conversationControl=$conversationControl, conversationId=$conversationId, coordinates=$coordinates, createdAt=$createdAt, displayTextRange=$displayTextRange, edit=$edit, entities=$entities, exclusiveContent=$exclusiveContent, geo=$geo, grokShareAttachment=$grokShareAttachment, grokTranslatedPost=$grokTranslatedPost, hasCommunityNotes=$hasCommunityNotes, inReplyToId=$inReplyToId, inReplyToUserId=$inReplyToUserId, inReplyToUsername=$inReplyToUsername, interstitial=$interstitial, isLimitedReply=$isLimitedReply, isNoteTweet=$isNoteTweet, isPinned=$isPinned, isQuoteStatus=$isQuoteStatus, isReply=$isReply, isRetweet=$isRetweet, isTranslatable=$isTranslatable, jetfuelAttachment=$jetfuelAttachment, lang=$lang, limitedActions=$limitedActions, media=$media, noteTweet=$noteTweet, parentTweet=$parentTweet, place=$place, possiblySensitive=$possiblySensitive, postCta=$postCta, previousCounts=$previousCounts, quotedTweet=$quotedTweet, quotedTweetId=$quotedTweetId, quotedTweetPermalink=$quotedTweetPermalink, quotedTweetUnavailable=$quotedTweetUnavailable, reactionContext=$reactionContext, retweetedTweet=$retweetedTweet, retweetedAt=$retweetedAt, scopes=$scopes, softIntervention=$softIntervention, source=$source, sportsContext=$sportsContext, subscriberBadge=$subscriberBadge, textHighlights=$textHighlights, tombstone=$tombstone, type=$type, unavailableAuthorId=$unavailableAuthorId, unmentionedUserIds=$unmentionedUserIds, url=$url, viewState=$viewState, liveEventContext=$liveEventContext, unknownFields=$unknownFields, isCopy=$isCopy, failedFields=$failedFields, additionalProperties=$additionalProperties}"
 }

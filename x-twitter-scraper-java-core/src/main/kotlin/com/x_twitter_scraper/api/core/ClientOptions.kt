@@ -5,12 +5,14 @@
 package com.x_twitter_scraper.api.core
 
 import com.fasterxml.jackson.databind.json.JsonMapper
+import com.x_twitter_scraper.api.core.http.AsyncPaymentHandler
 import com.x_twitter_scraper.api.core.http.AsyncStreamResponse
 import com.x_twitter_scraper.api.core.http.Headers
 import com.x_twitter_scraper.api.core.http.HttpClient
 import com.x_twitter_scraper.api.core.http.HttpRequest
 import com.x_twitter_scraper.api.core.http.HttpResponse
 import com.x_twitter_scraper.api.core.http.LoggingHttpClient
+import com.x_twitter_scraper.api.core.http.PaymentHandler
 import com.x_twitter_scraper.api.core.http.PhantomReachableClosingHttpClient
 import com.x_twitter_scraper.api.core.http.QueryParams
 import com.x_twitter_scraper.api.core.http.RetryingHttpClient
@@ -120,6 +122,9 @@ private constructor(
     @get:JvmName("logLevel") val logLevel: LogLevel,
     private val apiKey: String?,
     private val bearerToken: String?,
+    private val paymentHandler: PaymentHandler?,
+    private val asyncPaymentHandler: AsyncPaymentHandler?,
+    private val maxUsdPerCall: Double?,
 ) {
 
     private val origin = httpOrigin(baseUrl())
@@ -178,6 +183,16 @@ private constructor(
     /** OAuth 2.1 access token */
     fun bearerToken(): Optional<String> = Optional.ofNullable(bearerToken)
 
+    /** Synchronous payment handler invoked on HTTP 402 responses. */
+    fun paymentHandler(): Optional<PaymentHandler> = Optional.ofNullable(paymentHandler)
+
+    /** Asynchronous payment handler invoked on HTTP 402 responses. */
+    fun asyncPaymentHandler(): Optional<AsyncPaymentHandler> =
+        Optional.ofNullable(asyncPaymentHandler)
+
+    /** Optional per-call USD spend cap passed to payment handlers. */
+    fun maxUsdPerCall(): Optional<Double> = Optional.ofNullable(maxUsdPerCall)
+
     fun toBuilder() = Builder().from(this)
 
     companion object {
@@ -220,6 +235,9 @@ private constructor(
         private var logLevel: LogLevel = LogLevel.fromEnv()
         private var apiKey: String? = null
         private var bearerToken: String? = null
+        private var paymentHandler: PaymentHandler? = null
+        private var asyncPaymentHandler: AsyncPaymentHandler? = null
+        private var maxUsdPerCall: Double? = null
 
         @JvmSynthetic
         internal fun from(clientOptions: ClientOptions) = apply {
@@ -238,6 +256,9 @@ private constructor(
             logLevel = clientOptions.logLevel
             apiKey = clientOptions.apiKey
             bearerToken = clientOptions.bearerToken
+            paymentHandler = clientOptions.paymentHandler
+            asyncPaymentHandler = clientOptions.asyncPaymentHandler
+            maxUsdPerCall = clientOptions.maxUsdPerCall
         }
 
         /**
@@ -371,6 +392,19 @@ private constructor(
 
         /** Alias for calling [Builder.bearerToken] with `bearerToken.orElse(null)`. */
         fun bearerToken(bearerToken: Optional<String>) = bearerToken(bearerToken.getOrNull())
+
+        /** Sets the synchronous HTTP 402 payment handler. */
+        fun paymentHandler(paymentHandler: PaymentHandler?) = apply {
+            this.paymentHandler = paymentHandler
+        }
+
+        /** Sets the asynchronous HTTP 402 payment handler. */
+        fun asyncPaymentHandler(asyncPaymentHandler: AsyncPaymentHandler?) = apply {
+            this.asyncPaymentHandler = asyncPaymentHandler
+        }
+
+        /** Sets the per-call USD spend cap passed to HTTP 402 payment handlers. */
+        fun maxUsdPerCall(maxUsdPerCall: Double?) = apply { this.maxUsdPerCall = maxUsdPerCall }
 
         fun headers(headers: Headers) = apply {
             this.headers.clear()
@@ -538,6 +572,9 @@ private constructor(
                     .clock(clock)
                     .maxRetries(maxRetries)
                     .idempotencyHeader("Idempotency-Key")
+                    .paymentHandler(paymentHandler)
+                    .asyncPaymentHandler(asyncPaymentHandler)
+                    .maxUsdPerCall(maxUsdPerCall)
                     .build(),
                 checkJacksonVersionCompatibility,
                 jsonMapper,
@@ -553,6 +590,9 @@ private constructor(
                 logLevel,
                 checkCredential("apiKey", apiKey),
                 checkCredential("bearerToken", bearerToken),
+                paymentHandler,
+                asyncPaymentHandler,
+                maxUsdPerCall,
             )
         }
     }
