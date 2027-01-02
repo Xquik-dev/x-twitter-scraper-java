@@ -139,7 +139,11 @@ internal class ClientOptionsTest {
             }
 
         val clientOptions =
-            ClientOptions.builder().httpClient(recordingClient).apiKey("My API Key").build()
+            ClientOptions.builder()
+                .httpClient(recordingClient)
+                .baseUrl("https://api.example.test/v1")
+                .apiKey("My API Key")
+                .build()
 
         val safeMethods =
             listOf(HttpMethod.GET, HttpMethod.HEAD, HttpMethod.OPTIONS, HttpMethod.TRACE)
