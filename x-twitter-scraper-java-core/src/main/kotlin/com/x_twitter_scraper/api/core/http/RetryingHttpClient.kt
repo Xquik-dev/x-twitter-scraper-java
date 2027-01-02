@@ -64,25 +64,18 @@ private constructor(
             val response =
                 try {
                     val response = httpClient.execute(modifiedRequest, requestOptions)
-                    if (
-                        response.statusCode() == 402 && !paymentAttempted && paymentHandler != null
-                    ) {
+                    val handler = paymentHandler
+                    if (response.statusCode() == 402 && !paymentAttempted && handler != null) {
                         paymentAttempted = true
+                        val headers = response.headers()
                         val bodyBytes = readAndClose(response)
-                        val challenge =
-                            PaymentChallenge(
-                                modifiedRequest,
-                                402,
-                                response.headers(),
-                                bodyBytes,
-                                maxUsdPerCall,
-                            )
-                        val authorization = paymentHandler.authorize(challenge)
+                        val challenge = paymentChallenge(modifiedRequest, headers, bodyBytes)
+                        val authorization = handler.authorize(challenge)
                         if (authorization != null && authorization.headers().isNotEmpty()) {
                             modifiedRequest = applyPaymentHeaders(modifiedRequest, authorization)
                             continue
                         }
-                        return bufferedResponse(402, response.headers(), bodyBytes)
+                        return bufferedResponse(402, headers, bodyBytes)
                     }
                     if (++retries > maxRetries || !shouldRetry(response)) {
                         return response
@@ -114,13 +107,7 @@ private constructor(
 
         var retries = 0
         var paymentAttempted = false
-        val effectiveAsyncPaymentHandler: AsyncPaymentHandler? =
-            asyncPaymentHandler
-                ?: paymentHandler?.let { syncHandler ->
-                    AsyncPaymentHandler { challenge ->
-                        CompletableFuture.completedFuture(syncHandler.authorize(challenge))
-                    }
-                }
+        val asyncHandler = resolveAsyncPaymentHandler()
 
         fun executeWithRetries(
             request: HttpRequest,
@@ -141,41 +128,14 @@ private constructor(
                         throwable: Throwable?,
                     ): CompletableFuture<HttpResponse> {
                         if (response != null) {
-                            if (
-                                response.statusCode() == 402 &&
-                                    !paymentAttempted &&
-                                    effectiveAsyncPaymentHandler != null
-                            ) {
+                            val canPay = !paymentAttempted && asyncHandler != null
+                            if (response.statusCode() == 402 && canPay) {
                                 paymentAttempted = true
-                                val bodyBytes = readAndClose(response)
-                                val challenge =
-                                    PaymentChallenge(
-                                        requestWithRetryCount,
-                                        402,
-                                        response.headers(),
-                                        bodyBytes,
-                                        maxUsdPerCall,
-                                    )
-                                return effectiveAsyncPaymentHandler
-                                    .authorizeAsync(challenge)
-                                    .thenCompose { authorization ->
-                                        if (
-                                            authorization != null &&
-                                                authorization.headers().isNotEmpty()
-                                        ) {
-                                            executeWithRetries(
-                                                applyPaymentHeaders(
-                                                    requestWithRetryCount,
-                                                    authorization,
-                                                ),
-                                                requestOptions,
-                                            )
-                                        } else {
-                                            CompletableFuture.completedFuture(
-                                                bufferedResponse(402, response.headers(), bodyBytes)
-                                            )
-                                        }
-                                    }
+                                val req = requestWithRetryCount
+                                val handler = asyncHandler!!
+                                return retryPaymentAsync(req, response, handler) { next ->
+                                    executeWithRetries(next, requestOptions)
+                                }
                             }
                             if (++retries > maxRetries || !shouldRetry(response)) {
                                 return CompletableFuture.completedFuture(response)
@@ -213,12 +173,43 @@ private constructor(
     private fun setRetryCountHeader(request: HttpRequest, retries: Int): HttpRequest =
         request.toBuilder().replaceHeaders("X-Stainless-Retry-Count", retries.toString()).build()
 
-    private fun applyPaymentHeaders(
+    private fun resolveAsyncPaymentHandler(): AsyncPaymentHandler? {
+        if (asyncPaymentHandler != null) {
+            return asyncPaymentHandler
+        }
+        val syncHandler = paymentHandler ?: return null
+        return AsyncPaymentHandler { challenge ->
+            CompletableFuture.completedFuture(syncHandler.authorize(challenge))
+        }
+    }
+
+    private fun paymentChallenge(
         request: HttpRequest,
-        authorization: PaymentAuthorization,
-    ): HttpRequest {
+        headers: Headers,
+        bodyBytes: ByteArray,
+    ): PaymentChallenge = PaymentChallenge(request, 402, headers, bodyBytes, maxUsdPerCall)
+
+    private fun retryPaymentAsync(
+        request: HttpRequest,
+        response: HttpResponse,
+        handler: AsyncPaymentHandler,
+        retry: (HttpRequest) -> CompletableFuture<HttpResponse>,
+    ): CompletableFuture<HttpResponse> {
+        val headers = response.headers()
+        val bodyBytes = readAndClose(response)
+        val challenge = paymentChallenge(request, headers, bodyBytes)
+        return handler.authorizeAsync(challenge).thenCompose { auth ->
+            if (auth != null && auth.headers().isNotEmpty()) {
+                retry(applyPaymentHeaders(request, auth))
+            } else {
+                CompletableFuture.completedFuture(bufferedResponse(402, headers, bodyBytes))
+            }
+        }
+    }
+
+    private fun applyPaymentHeaders(request: HttpRequest, auth: PaymentAuthorization): HttpRequest {
         val builder = request.toBuilder()
-        authorization.headers().forEach { (name, value) -> builder.replaceHeaders(name, value) }
+        auth.headers().forEach { (name, value) -> builder.replaceHeaders(name, value) }
         return builder.build()
     }
 
@@ -237,17 +228,13 @@ private constructor(
             output.toByteArray()
         }
 
-    private fun bufferedResponse(
-        statusCode: Int,
-        headers: Headers,
-        bodyBytes: ByteArray,
-    ): HttpResponse =
+    private fun bufferedResponse(status: Int, headers: Headers, body: ByteArray): HttpResponse =
         object : HttpResponse {
-            override fun statusCode(): Int = statusCode
+            override fun statusCode(): Int = status
 
             override fun headers(): Headers = headers
 
-            override fun body(): InputStream = ByteArrayInputStream(bodyBytes)
+            override fun body(): InputStream = ByteArrayInputStream(body)
 
             override fun close() {}
         }

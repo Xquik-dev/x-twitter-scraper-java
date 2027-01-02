@@ -1659,8 +1659,7 @@ private constructor(
     /**
      * Returns the raw JSON value of [failedFields].
      *
-     * Unlike [failedFields], this method doesn't throw if the JSON field has an unexpected
-     * type.
+     * Unlike [failedFields], this method doesn't throw if the JSON field has an unexpected type.
      */
     @JsonProperty("failedFields")
     @ExcludeMissing

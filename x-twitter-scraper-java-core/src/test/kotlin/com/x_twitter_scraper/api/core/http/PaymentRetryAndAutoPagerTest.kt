@@ -77,16 +77,15 @@ internal class PaymentRetryAndAutoPagerTest {
         )
 
         var capturedChallenge: PaymentChallenge? = null
+        val handler = PaymentHandler { challenge ->
+            capturedChallenge = challenge
+            PaymentAuthorization.ofHeader("X-Payment", "proof-1")
+        }
         val client =
             RetryingHttpClient.builder()
                 .httpClient(okHttpClient)
                 .maxUsdPerCall(0.10)
-                .paymentHandler(
-                    PaymentHandler { challenge ->
-                        capturedChallenge = challenge
-                        PaymentAuthorization.ofHeader("X-Payment", "proof-1")
-                    }
-                )
+                .paymentHandler(handler)
                 .build()
 
         val response =
@@ -107,8 +106,8 @@ internal class PaymentRetryAndAutoPagerTest {
         val firstBody = challenge.body()
         assertThat(String(firstBody, StandardCharsets.UTF_8)).isEqualTo("{\"amount\":\"0.01\"}")
         firstBody[0] = 'X'.code.toByte()
-        assertThat(String(challenge.body(), StandardCharsets.UTF_8))
-            .isEqualTo("{\"amount\":\"0.01\"}")
+        val copyBody = String(challenge.body(), StandardCharsets.UTF_8)
+        assertThat(copyBody).isEqualTo("{\"amount\":\"0.01\"}")
         verify(2, getRequestedFor(urlPathEqualTo("/paid")))
     }
 
@@ -126,37 +125,29 @@ internal class PaymentRetryAndAutoPagerTest {
                 .addPathSegment("always-402")
                 .build()
 
+        val declined = PaymentHandler { null }
         val declinedClient =
-            RetryingHttpClient.builder()
-                .httpClient(okHttpClient)
-                .paymentHandler(PaymentHandler { null })
-                .build()
+            RetryingHttpClient.builder().httpClient(okHttpClient).paymentHandler(declined).build()
         declinedClient.execute(request).use { response ->
             assertThat(response.statusCode()).isEqualTo(402)
-            assertThat(String(response.body().readBytes(), StandardCharsets.UTF_8))
-                .isEqualTo("{\"error\":\"needs_payment\"}")
+            val text = String(response.body().readBytes(), StandardCharsets.UTF_8)
+            assertThat(text).isEqualTo("{\"error\":\"needs_payment\"}")
         }
 
-        val emptyHeadersClient =
-            RetryingHttpClient.builder()
-                .httpClient(okHttpClient)
-                .paymentHandler(PaymentHandler { PaymentAuthorization(emptyMap()) })
-                .build()
-        emptyHeadersClient.execute(request).use { response ->
+        val emptyAuth = PaymentHandler { PaymentAuthorization(emptyMap()) }
+        val emptyClient =
+            RetryingHttpClient.builder().httpClient(okHttpClient).paymentHandler(emptyAuth).build()
+        emptyClient.execute(request).use { response ->
             assertThat(response.statusCode()).isEqualTo(402)
         }
 
         val calls = AtomicInteger(0)
+        val badAuth = PaymentHandler {
+            calls.incrementAndGet()
+            PaymentAuthorization.ofHeader("X-Payment", "bad-proof")
+        }
         val still402Client =
-            RetryingHttpClient.builder()
-                .httpClient(okHttpClient)
-                .paymentHandler(
-                    PaymentHandler {
-                        calls.incrementAndGet()
-                        PaymentAuthorization.ofHeader("X-Payment", "bad-proof")
-                    }
-                )
-                .build()
+            RetryingHttpClient.builder().httpClient(okHttpClient).paymentHandler(badAuth).build()
         still402Client.execute(request).use { response ->
             assertThat(response.statusCode()).isEqualTo(402)
         }
@@ -193,70 +184,61 @@ internal class PaymentRetryAndAutoPagerTest {
                 .addPathSegment("async-always-402")
                 .build()
 
+        val asyncProof = PaymentAuthorization.ofHeader("X-Payment", "async-proof")
+        val asyncNative = AsyncPaymentHandler { CompletableFuture.completedFuture(asyncProof) }
         val asyncNativeClient =
             RetryingHttpClient.builder()
                 .httpClient(okHttpClient)
-                .asyncPaymentHandler(
-                    AsyncPaymentHandler {
-                        CompletableFuture.completedFuture(
-                            PaymentAuthorization.ofHeader("X-Payment", "async-proof")
-                        )
-                    }
-                )
+                .asyncPaymentHandler(asyncNative)
                 .build()
         asyncNativeClient.executeAsync(paidRequest).get().use {
             assertThat(it.statusCode()).isEqualTo(200)
         }
 
+        val syncFallback = PaymentHandler { asyncProof }
         val syncFallbackClient =
             RetryingHttpClient.builder()
                 .httpClient(okHttpClient)
-                .paymentHandler(
-                    PaymentHandler { PaymentAuthorization.ofHeader("X-Payment", "async-proof") }
-                )
+                .paymentHandler(syncFallback)
+                .maxRetries(0)
                 .build()
         syncFallbackClient.executeAsync(paidRequest).get().use {
             assertThat(it.statusCode()).isEqualTo(200)
         }
 
+        val asyncDeclined = AsyncPaymentHandler { CompletableFuture.completedFuture(null) }
         val asyncDeclinedClient =
             RetryingHttpClient.builder()
                 .httpClient(okHttpClient)
-                .asyncPaymentHandler(
-                    AsyncPaymentHandler { CompletableFuture.completedFuture(null) }
-                )
+                .asyncPaymentHandler(asyncDeclined)
                 .build()
         asyncDeclinedClient.executeAsync(always402Request).get().use {
             assertThat(it.statusCode()).isEqualTo(402)
-            assertThat(String(it.body().readBytes(), StandardCharsets.UTF_8))
-                .isEqualTo("{\"error\":\"needs_payment\"}")
+            val text = String(it.body().readBytes(), StandardCharsets.UTF_8)
+            assertThat(text).isEqualTo("{\"error\":\"needs_payment\"}")
         }
 
+        val emptyFuture = CompletableFuture.completedFuture(PaymentAuthorization(emptyMap()))
+        val asyncEmpty = AsyncPaymentHandler { emptyFuture }
         val asyncEmptyClient =
             RetryingHttpClient.builder()
                 .httpClient(okHttpClient)
-                .asyncPaymentHandler(
-                    AsyncPaymentHandler {
-                        CompletableFuture.completedFuture(PaymentAuthorization(emptyMap()))
-                    }
-                )
+                .asyncPaymentHandler(asyncEmpty)
                 .build()
         asyncEmptyClient.executeAsync(always402Request).get().use {
             assertThat(it.statusCode()).isEqualTo(402)
         }
 
         val calls = AtomicInteger(0)
+        val badAuth = PaymentAuthorization.ofHeader("X-Payment", "bad")
+        val asyncBad = AsyncPaymentHandler {
+            calls.incrementAndGet()
+            CompletableFuture.completedFuture(badAuth)
+        }
         val asyncCappedClient =
             RetryingHttpClient.builder()
                 .httpClient(okHttpClient)
-                .asyncPaymentHandler(
-                    AsyncPaymentHandler {
-                        calls.incrementAndGet()
-                        CompletableFuture.completedFuture(
-                            PaymentAuthorization.ofHeader("X-Payment", "bad")
-                        )
-                    }
-                )
+                .asyncPaymentHandler(asyncBad)
                 .build()
         asyncCappedClient.executeAsync(always402Request).get().use {
             assertThat(it.statusCode()).isEqualTo(402)
@@ -280,8 +262,8 @@ internal class PaymentRetryAndAutoPagerTest {
 
         assertThat(pager.toList()).containsExactly("a", "b", "c")
         assertThat(pager.stream().collect(Collectors.toList())).containsExactly("a", "b", "c")
-        assertThat(pager.pages().map { it.items() })
-            .containsExactly(listOf("a", "b"), emptyList(), listOf("c"))
+        val pages = pager.pages().map { it.items() }
+        assertThat(pages).containsExactly(listOf("a", "b"), emptyList(), listOf("c"))
 
         val repeatedCursorPager =
             CursorAutoPager(
@@ -367,10 +349,9 @@ internal class PaymentRetryAndAutoPagerTest {
         assertThat(unknownSearch.toCursorPage().items()).isEmpty()
         assertThat(unknownSearch.toCursorPage().hasNextPage()).isFalse()
 
-        val followersPaginated =
-            UserRetrieveFollowersResponse.ofPaginatedUsers(
-                PaginatedUsers.builder().hasNextPage(false).nextCursor("").addUser(user).build()
-            )
+        val paginatedUsers =
+            PaginatedUsers.builder().hasNextPage(false).nextCursor("").addUser(user).build()
+        val followersPaginated = UserRetrieveFollowersResponse.ofPaginatedUsers(paginatedUsers)
         assertThat(followersPaginated.toCursorPage().items()).hasSize(1)
         val followersCoverage =
             UserRetrieveFollowersResponse.ofListCoverage(
@@ -385,10 +366,7 @@ internal class PaymentRetryAndAutoPagerTest {
             jsonMapper().readValue("123", UserRetrieveFollowersResponse::class.java)
         assertThat(unknownFollowers.toCursorPage().items()).isEmpty()
 
-        val followingPaginated =
-            UserRetrieveFollowingResponse.ofPaginatedUsers(
-                PaginatedUsers.builder().hasNextPage(false).nextCursor("").addUser(user).build()
-            )
+        val followingPaginated = UserRetrieveFollowingResponse.ofPaginatedUsers(paginatedUsers)
         assertThat(followingPaginated.toCursorPage().items()).hasSize(1)
         val followingCoverage =
             UserRetrieveFollowingResponse.ofListCoverage(
@@ -463,86 +441,42 @@ internal class PaymentRetryAndAutoPagerTest {
             XTwitterScraperOkHttpClientAsync.builder().baseUrl(baseUrl).apiKey("test-key").build()
         try {
             val searchParams = TweetSearchParams.builder().q("xquik").build()
+            val syncTweets = syncClient.x().tweets()
+            val syncUsers = syncClient.x().users()
+            val asyncTweets = asyncClient.x().tweets()
+            val asyncUsers = asyncClient.x().users()
+
             val syncEvents = syncClient.events().listAutoPaginate().toList().map { it.id() }
-            val syncSearch =
-                syncClient.x().tweets().searchAutoPaginate(searchParams).toList().map { it.id() }
-            val syncReplies =
-                syncClient.x().tweets().getRepliesAutoPaginate("100").toList().map { it.id() }
-            val syncQuotes =
-                syncClient.x().tweets().getQuotesAutoPaginate("100").toList().map { it.id() }
-            val syncUserTweets =
-                syncClient.x().users().retrieveTweetsAutoPaginate("42").toList().map { it.id() }
-            val syncFollowers =
-                syncClient.x().users().retrieveFollowersAutoPaginate("42").toList().map { it.id() }
-            val syncFollowing =
-                syncClient.x().users().retrieveFollowingAutoPaginate("42").toList().map { it.id() }
+            val syncSearch = syncTweets.searchAutoPaginate(searchParams).toList().map { it.id() }
+            val syncReplies = syncTweets.getRepliesAutoPaginate("100").toList().map { it.id() }
+            val syncQuotes = syncTweets.getQuotesAutoPaginate("100").toList().map { it.id() }
+            val syncUserTweets = syncUsers.retrieveTweetsAutoPaginate("42").toList().map { it.id() }
+            val followers = syncUsers.retrieveFollowersAutoPaginate("42").toList().map { it.id() }
+            val following = syncUsers.retrieveFollowingAutoPaginate("42").toList().map { it.id() }
 
             assertThat(syncEvents).containsExactly("e1", "e2")
             assertThat(syncSearch).containsExactly("1", "2")
             assertThat(syncReplies).containsExactly("1", "2")
             assertThat(syncQuotes).containsExactly("1", "2")
             assertThat(syncUserTweets).containsExactly("1", "2")
-            assertThat(syncFollowers).containsExactly("u1", "u2")
-            assertThat(syncFollowing).containsExactly("u1", "u2")
+            assertThat(followers).containsExactly("u1", "u2")
+            assertThat(following).containsExactly("u1", "u2")
 
-            val asyncEvents =
-                asyncClient.events().listAutoPaginate().collectAll().get().map { it.id() }
-            val asyncSearch =
-                asyncClient
-                    .x()
-                    .tweets()
-                    .searchAutoPaginate(searchParams)
-                    .collectAll()
-                    .get()
-                    .map { it.id() }
-            val asyncReplies =
-                asyncClient
-                    .x()
-                    .tweets()
-                    .getRepliesAutoPaginate("100")
-                    .collectAll()
-                    .get()
-                    .map { it.id() }
-            val asyncQuotes =
-                asyncClient
-                    .x()
-                    .tweets()
-                    .getQuotesAutoPaginate("100")
-                    .collectAll()
-                    .get()
-                    .map { it.id() }
-            val asyncUserTweets =
-                asyncClient
-                    .x()
-                    .users()
-                    .retrieveTweetsAutoPaginate("42")
-                    .collectAll()
-                    .get()
-                    .map { it.id() }
-            val asyncFollowers =
-                asyncClient
-                    .x()
-                    .users()
-                    .retrieveFollowersAutoPaginate("42")
-                    .collectAll()
-                    .get()
-                    .map { it.id() }
-            val asyncFollowing =
-                asyncClient
-                    .x()
-                    .users()
-                    .retrieveFollowingAutoPaginate("42")
-                    .collectAll()
-                    .get()
-                    .map { it.id() }
+            val asyncEvents = asyncClient.events().listAutoPaginate().collectAll().get()
+            val asyncSearch = asyncTweets.searchAutoPaginate(searchParams).collectAll().get()
+            val asyncReplies = asyncTweets.getRepliesAutoPaginate("100").collectAll().get()
+            val asyncQuotes = asyncTweets.getQuotesAutoPaginate("100").collectAll().get()
+            val asyncUserTweets = asyncUsers.retrieveTweetsAutoPaginate("42").collectAll().get()
+            val asyncFollowers = asyncUsers.retrieveFollowersAutoPaginate("42").collectAll().get()
+            val asyncFollowing = asyncUsers.retrieveFollowingAutoPaginate("42").collectAll().get()
 
-            assertThat(asyncEvents).containsExactly("e1", "e2")
-            assertThat(asyncSearch).containsExactly("1", "2")
-            assertThat(asyncReplies).containsExactly("1", "2")
-            assertThat(asyncQuotes).containsExactly("1", "2")
-            assertThat(asyncUserTweets).containsExactly("1", "2")
-            assertThat(asyncFollowers).containsExactly("u1", "u2")
-            assertThat(asyncFollowing).containsExactly("u1", "u2")
+            assertThat(asyncEvents.map { it.id() }).containsExactly("e1", "e2")
+            assertThat(asyncSearch.map { it.id() }).containsExactly("1", "2")
+            assertThat(asyncReplies.map { it.id() }).containsExactly("1", "2")
+            assertThat(asyncQuotes.map { it.id() }).containsExactly("1", "2")
+            assertThat(asyncUserTweets.map { it.id() }).containsExactly("1", "2")
+            assertThat(asyncFollowers.map { it.id() }).containsExactly("u1", "u2")
+            assertThat(asyncFollowing.map { it.id() }).containsExactly("u1", "u2")
         } finally {
             syncClient.close()
             asyncClient.close()
