@@ -23,9 +23,12 @@ import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo
 import com.github.tomakehurst.wiremock.junit5.WireMockTest
 import com.github.tomakehurst.wiremock.stubbing.Scenario
 import com.x_twitter_scraper.api.client.okhttp.OkHttpClient
+import com.x_twitter_scraper.api.core.LogLevel
 import com.x_twitter_scraper.api.core.RequestOptions
 import com.x_twitter_scraper.api.core.Sleeper
+import com.x_twitter_scraper.api.errors.XTwitterScraperIoException
 import com.x_twitter_scraper.api.errors.XTwitterScraperRetryableException
+import java.io.IOException
 import java.io.InputStream
 import java.time.Clock
 import java.time.Duration
@@ -33,8 +36,13 @@ import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionException
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.atomic.AtomicInteger
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.ResourceLock
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
@@ -577,6 +585,190 @@ internal class RetryingHttpClientTest {
         assertThat(sleeper.durations).hasSize(1)
         assertThat(sleeper.durations[0]).isBetween(Duration.ofMillis(375), Duration.ofMillis(500))
         assertNoResponseLeaks()
+    }
+
+    @Test
+    fun executeAsync_retriesWrappedRetryableExceptionsAndReusesIdempotencyKey() {
+        val uuidV4 = "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        stubFor(post(urlPathEqualTo("/something")).willReturn(ok()))
+        val wrappedFailures =
+            listOf(
+                CompletionException(XTwitterScraperIoException("TCP drop", IOException("reset"))),
+                ExecutionException("wrapped io", IOException("Connection reset")),
+                CompletionException(
+                    ExecutionException(
+                        "nested",
+                        CompletionException(XTwitterScraperRetryableException("Transient")),
+                    )
+                ),
+            )
+
+        for (failure in wrappedFailures) {
+            val attempt = AtomicInteger(0)
+            val seenKeys = mutableListOf<String>()
+            val failingClient =
+                object : HttpClient {
+                    override fun execute(
+                        request: HttpRequest,
+                        requestOptions: RequestOptions,
+                    ): HttpResponse = throw UnsupportedOperationException()
+
+                    override fun executeAsync(
+                        request: HttpRequest,
+                        requestOptions: RequestOptions,
+                    ): CompletableFuture<HttpResponse> {
+                        seenKeys.add(request.headers.values("Idempotency-Key").single())
+                        if (attempt.incrementAndGet() == 1) {
+                            val future = CompletableFuture<HttpResponse>()
+                            future.completeExceptionally(failure)
+                            return future
+                        }
+                        return httpClient.executeAsync(request, requestOptions)
+                    }
+
+                    override fun close() = httpClient.close()
+                }
+            val sleeper = RecordingSleeper()
+            val retryingClient =
+                RetryingHttpClient.builder()
+                    .httpClient(failingClient)
+                    .maxRetries(2)
+                    .sleeper(sleeper)
+                    .idempotencyHeader("Idempotency-Key")
+                    .build()
+
+            val response =
+                retryingClient
+                    .executeAsync(
+                        HttpRequest.builder()
+                            .method(HttpMethod.POST)
+                            .baseUrl(baseUrl)
+                            .addPathSegment("something")
+                            .build()
+                    )
+                    .get()
+
+            response.use { assertThat(it.statusCode()).isEqualTo(200) }
+            assertThat(attempt.get()).isEqualTo(2)
+            assertThat(seenKeys).hasSize(2)
+            assertThat(seenKeys[0]).matches(uuidV4)
+            assertThat(seenKeys[1]).isEqualTo(seenKeys[0])
+            assertThat(sleeper.durations).hasSize(1)
+        }
+
+        assertThat(openResponseCount).isEqualTo(0)
+    }
+
+    @Test
+    fun executeAsync_throughLoggingHttpClientExhaustsRetriesAndPreservesCause() {
+        val attempts = AtomicInteger(0)
+        val rootError = XTwitterScraperIoException("TCP drop", IOException("reset"))
+        val failingClient =
+            object : HttpClient {
+                override fun execute(
+                    request: HttpRequest,
+                    requestOptions: RequestOptions,
+                ): HttpResponse = throw UnsupportedOperationException()
+
+                override fun executeAsync(
+                    request: HttpRequest,
+                    requestOptions: RequestOptions,
+                ): CompletableFuture<HttpResponse> {
+                    attempts.incrementAndGet()
+                    val future = CompletableFuture<HttpResponse>()
+                    future.completeExceptionally(rootError)
+                    return future
+                }
+
+                override fun close() {}
+            }
+        val loggingClient =
+            LoggingHttpClient.builder().httpClient(failingClient).level(LogLevel.OFF).build()
+        val sleeper = RecordingSleeper()
+        val retryingClient =
+            RetryingHttpClient.builder()
+                .httpClient(loggingClient)
+                .maxRetries(1)
+                .sleeper(sleeper)
+                .build()
+
+        val future =
+            retryingClient.executeAsync(
+                HttpRequest.builder()
+                    .method(HttpMethod.POST)
+                    .baseUrl(baseUrl)
+                    .addPathSegment("something")
+                    .build()
+            )
+
+        assertThatThrownBy { future.join() }
+            .isInstanceOf(CompletionException::class.java)
+            .hasCause(rootError)
+        assertThatThrownBy { future.get() }
+            .isInstanceOf(ExecutionException::class.java)
+            .hasCause(rootError)
+        assertThat(attempts.get()).isEqualTo(2)
+        assertThat(sleeper.durations).hasSize(1)
+    }
+
+    @Test
+    fun executeAsync_doesNotRetryNonRetryableOrCyclicWrappedExceptions() {
+        class CyclicCompletionException : CompletionException("cycle", null) {
+            var cyclicCause: Throwable? = null
+
+            override val cause: Throwable?
+                get() = cyclicCause
+        }
+
+        val nonRetryableRoot = IllegalStateException("non-retryable")
+        val wrappedNonRetryable = CompletionException(nonRetryableRoot)
+        val missingCause = CompletionException("missing cause", null)
+        val cyclicOuter = CyclicCompletionException()
+        val cyclicInner = ExecutionException("cycle", cyclicOuter)
+        cyclicOuter.cyclicCause = cyclicInner
+
+        for (failure in listOf(wrappedNonRetryable, missingCause, cyclicOuter)) {
+            val attempts = AtomicInteger(0)
+            val failingClient =
+                object : HttpClient {
+                    override fun execute(
+                        request: HttpRequest,
+                        requestOptions: RequestOptions,
+                    ): HttpResponse = throw UnsupportedOperationException()
+
+                    override fun executeAsync(
+                        request: HttpRequest,
+                        requestOptions: RequestOptions,
+                    ): CompletableFuture<HttpResponse> {
+                        attempts.incrementAndGet()
+                        val future = CompletableFuture<HttpResponse>()
+                        future.completeExceptionally(failure)
+                        return future
+                    }
+
+                    override fun close() {}
+                }
+            val sleeper = RecordingSleeper()
+            val retryingClient =
+                RetryingHttpClient.builder()
+                    .httpClient(failingClient)
+                    .maxRetries(2)
+                    .sleeper(sleeper)
+                    .build()
+
+            val future =
+                retryingClient.executeAsync(
+                    HttpRequest.builder()
+                        .method(HttpMethod.POST)
+                        .baseUrl(baseUrl)
+                        .addPathSegment("something")
+                        .build()
+                )
+
+            assertThatThrownBy { future.join() }.isSameAs(failure)
+            assertThat(attempts.get()).isEqualTo(1)
+            assertThat(sleeper.durations).isEmpty()
+        }
     }
 
     private fun retryingHttpClientBuilder(
