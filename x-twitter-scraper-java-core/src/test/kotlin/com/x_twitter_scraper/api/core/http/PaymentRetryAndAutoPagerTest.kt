@@ -334,18 +334,19 @@ internal class PaymentRetryAndAutoPagerTest {
                 .build()
         val user = UserProfile.builder().id("u1").name("Ada").username("ada").build()
 
-        val searchCoverage =
-            TweetSearchResponse.ofCoverage(
-                TweetSearchResponse.TweetSearchCoverageResponse.builder()
-                    .hasNextPage(true)
-                    .nextCursor("c1")
-                    .addTweet(tweet)
-                    .build()
+        val mapper = jsonMapper()
+        val searchCoverageJson =
+            """{"tweets":[{"id":"t1","text":"hi","likeCount":1,"retweetCount":0,"replyCount":0,"quoteCount":0,"viewCount":10,"bookmarkCount":0}],"has_next_page":true,"next_cursor":"c1"}"""
+        val searchCoverageBody =
+            mapper.readValue(
+                searchCoverageJson,
+                TweetSearchResponse.TweetSearchCoverageResponse::class.java,
             )
+        val searchCoverage = TweetSearchResponse.ofCoverage(searchCoverageBody)
         assertThat(searchCoverage.toCursorPage().items()).hasSize(1)
         assertThat(searchCoverage.toCursorPage().nextCursor()).contains("c1")
 
-        val unknownSearch = jsonMapper().readValue("123", TweetSearchResponse::class.java)
+        val unknownSearch = mapper.readValue("123", TweetSearchResponse::class.java)
         assertThat(unknownSearch.toCursorPage().items()).isEmpty()
         assertThat(unknownSearch.toCursorPage().hasNextPage()).isFalse()
 
@@ -353,32 +354,30 @@ internal class PaymentRetryAndAutoPagerTest {
             PaginatedUsers.builder().hasNextPage(false).nextCursor("").addUser(user).build()
         val followersPaginated = UserRetrieveFollowersResponse.ofPaginatedUsers(paginatedUsers)
         assertThat(followersPaginated.toCursorPage().items()).hasSize(1)
-        val followersCoverage =
-            UserRetrieveFollowersResponse.ofListCoverage(
-                UserRetrieveFollowersResponse.UserListCoverageResponse.builder()
-                    .hasNextPage(true)
-                    .nextCursor("f1")
-                    .addUser(user)
-                    .build()
+        val followersCoverageJson =
+            """{"users":[{"id":"u1","name":"Ada","username":"ada"}],"has_next_page":true,"next_cursor":"f1"}"""
+        val followersCoverageBody =
+            mapper.readValue(
+                followersCoverageJson,
+                UserRetrieveFollowersResponse.UserListCoverageResponse::class.java,
             )
+        val followersCoverage = UserRetrieveFollowersResponse.ofListCoverage(followersCoverageBody)
         assertThat(followersCoverage.toCursorPage().nextCursor()).contains("f1")
-        val unknownFollowers =
-            jsonMapper().readValue("123", UserRetrieveFollowersResponse::class.java)
+        val unknownFollowers = mapper.readValue("123", UserRetrieveFollowersResponse::class.java)
         assertThat(unknownFollowers.toCursorPage().items()).isEmpty()
 
         val followingPaginated = UserRetrieveFollowingResponse.ofPaginatedUsers(paginatedUsers)
         assertThat(followingPaginated.toCursorPage().items()).hasSize(1)
-        val followingCoverage =
-            UserRetrieveFollowingResponse.ofListCoverage(
-                UserRetrieveFollowingResponse.UserListCoverageResponse.builder()
-                    .hasNextPage(true)
-                    .nextCursor("g1")
-                    .addUser(user)
-                    .build()
+        val followingCoverageJson =
+            """{"users":[{"id":"u1","name":"Ada","username":"ada"}],"has_next_page":true,"next_cursor":"g1"}"""
+        val followingCoverageBody =
+            mapper.readValue(
+                followingCoverageJson,
+                UserRetrieveFollowingResponse.UserListCoverageResponse::class.java,
             )
+        val followingCoverage = UserRetrieveFollowingResponse.ofListCoverage(followingCoverageBody)
         assertThat(followingCoverage.toCursorPage().nextCursor()).contains("g1")
-        val unknownFollowing =
-            jsonMapper().readValue("123", UserRetrieveFollowingResponse::class.java)
+        val unknownFollowing = mapper.readValue("123", UserRetrieveFollowingResponse::class.java)
         assertThat(unknownFollowing.toCursorPage().items()).isEmpty()
 
         val paginatedTweets =

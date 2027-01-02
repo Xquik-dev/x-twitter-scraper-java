@@ -119,7 +119,11 @@ internal class OpenApiParityModelsTest {
         assertThat(monitorBilling.creditsPerMonitorHour().get().account()).isEqualTo("5")
 
         val reauthParams =
-            AccountReauthParams.builder().id("acc_1").manualUnlockConfirmed(true).build()
+            AccountReauthParams.builder()
+                .id("acc_1")
+                .password("pw")
+                .manualUnlockConfirmed(true)
+                .build()
         assertThat(reauthParams.manualUnlockConfirmed()).contains(true)
 
         assertThat(DrawExportParams.Format.HTML.asString()).isEqualTo("html")
@@ -163,7 +167,7 @@ internal class OpenApiParityModelsTest {
             .isEqualTo("x_no_free_connection")
 
         val structuredJson =
-            """{"error":{"code":"x_no_free_connection","message":"busy","type":"rate_limit","retry_after":30}}"""
+            """{"error":{"code":"x_no_free_connection","message":"busy","type":"api_error","retry_after":30}}"""
         val structuredErr = parse(structuredJson, Error::class.java)
         val expectedCode = Error.InnerError.StructuredError.Code.X_NO_FREE_CONNECTION
         assertThat(structuredErr.error().structured().get().code()).isEqualTo(expectedCode)
