@@ -1117,6 +1117,14 @@ private constructor(
 
                 @JvmField val X_WRITE_FAILED = of("x_write_failed")
 
+                @JvmField val WINDOW_UNREAD = of("window_unread")
+
+                @JvmField val X_DM_ENCRYPTION_REQUIRED = of("x_dm_encryption_required")
+
+                @JvmField val X_DM_PASSCODE_REQUIRED = of("x_dm_passcode_required")
+
+                @JvmField val X_NO_FREE_CONNECTION = of("x_no_free_connection")
+
                 @JvmStatic fun of(value: String) = LegacyErrorCode(JsonField.of(value))
             }
 
@@ -1301,6 +1309,10 @@ private constructor(
                 X_VIDEO_TOO_LONG,
                 X_WRITE_AMBIGUOUS,
                 X_WRITE_FAILED,
+                WINDOW_UNREAD,
+                X_DM_ENCRYPTION_REQUIRED,
+                X_DM_PASSCODE_REQUIRED,
+                X_NO_FREE_CONNECTION,
             }
 
             /**
@@ -1492,6 +1504,10 @@ private constructor(
                 X_VIDEO_TOO_LONG,
                 X_WRITE_AMBIGUOUS,
                 X_WRITE_FAILED,
+                WINDOW_UNREAD,
+                X_DM_ENCRYPTION_REQUIRED,
+                X_DM_PASSCODE_REQUIRED,
+                X_NO_FREE_CONNECTION,
                 /**
                  * An enum member indicating that [LegacyErrorCode] was instantiated with an unknown
                  * value.
@@ -1685,6 +1701,10 @@ private constructor(
                     X_VIDEO_TOO_LONG -> Value.X_VIDEO_TOO_LONG
                     X_WRITE_AMBIGUOUS -> Value.X_WRITE_AMBIGUOUS
                     X_WRITE_FAILED -> Value.X_WRITE_FAILED
+                    WINDOW_UNREAD -> Value.WINDOW_UNREAD
+                    X_DM_ENCRYPTION_REQUIRED -> Value.X_DM_ENCRYPTION_REQUIRED
+                    X_DM_PASSCODE_REQUIRED -> Value.X_DM_PASSCODE_REQUIRED
+                    X_NO_FREE_CONNECTION -> Value.X_NO_FREE_CONNECTION
                     else -> Value._UNKNOWN
                 }
 
@@ -1876,6 +1896,10 @@ private constructor(
                     X_VIDEO_TOO_LONG -> Known.X_VIDEO_TOO_LONG
                     X_WRITE_AMBIGUOUS -> Known.X_WRITE_AMBIGUOUS
                     X_WRITE_FAILED -> Known.X_WRITE_FAILED
+                    WINDOW_UNREAD -> Known.WINDOW_UNREAD
+                    X_DM_ENCRYPTION_REQUIRED -> Known.X_DM_ENCRYPTION_REQUIRED
+                    X_DM_PASSCODE_REQUIRED -> Known.X_DM_PASSCODE_REQUIRED
+                    X_NO_FREE_CONNECTION -> Known.X_NO_FREE_CONNECTION
                     else ->
                         throw XTwitterScraperInvalidDataException("Unknown LegacyErrorCode: $value")
                 }
@@ -1943,6 +1967,7 @@ private constructor(
             private val type: JsonField<Type>,
             private val reason: JsonField<String>,
             private val nextStep: JsonField<String>,
+            private val retryAfter: JsonField<Long>,
             private val additionalProperties: MutableMap<String, JsonValue>,
         ) {
 
@@ -1959,14 +1984,10 @@ private constructor(
                 @JsonProperty("next_step")
                 @ExcludeMissing
                 nextStep: JsonField<String> = JsonMissing.of(),
-            ) : this(
-                code,
-                message,
-                type,
-                reason,
-                nextStep,
-                mutableMapOf(),
-            )
+                @JsonProperty("retry_after")
+                @ExcludeMissing
+                retryAfter: JsonField<Long> = JsonMissing.of(),
+            ) : this(code, message, type, reason, nextStep, retryAfter, mutableMapOf())
 
             /**
              * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type
@@ -2015,6 +2036,13 @@ private constructor(
 
             @JsonProperty("next_step") @ExcludeMissing fun _nextStep(): JsonField<String> = nextStep
 
+            /** Seconds until the next permitted request. */
+            fun retryAfter(): Optional<Long> = retryAfter.getOptional("retry_after")
+
+            @JsonProperty("retry_after")
+            @ExcludeMissing
+            fun _retryAfter(): JsonField<Long> = retryAfter
+
             @JsonAnySetter
             private fun putAdditionalProperty(key: String, value: JsonValue) {
                 additionalProperties.put(key, value)
@@ -2050,6 +2078,7 @@ private constructor(
                 private var type: JsonField<Type>? = null
                 private var reason: JsonField<String> = JsonMissing.of()
                 private var nextStep: JsonField<String> = JsonMissing.of()
+                private var retryAfter: JsonField<Long> = JsonMissing.of()
                 private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
                 @JvmSynthetic
@@ -2059,6 +2088,7 @@ private constructor(
                     type = structuredError.type
                     reason = structuredError.reason
                     nextStep = structuredError.nextStep
+                    retryAfter = structuredError.retryAfter
                     additionalProperties = structuredError.additionalProperties.toMutableMap()
                 }
 
@@ -2084,6 +2114,10 @@ private constructor(
                 fun nextStep(nextStep: String) = nextStep(JsonField.of(nextStep))
 
                 fun nextStep(nextStep: JsonField<String>) = apply { this.nextStep = nextStep }
+
+                fun retryAfter(retryAfter: Long) = retryAfter(JsonField.of(retryAfter))
+
+                fun retryAfter(retryAfter: JsonField<Long>) = apply { this.retryAfter = retryAfter }
 
                 fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
                     this.additionalProperties.clear()
@@ -2128,6 +2162,7 @@ private constructor(
                         checkRequired("type", type),
                         reason,
                         nextStep,
+                        retryAfter,
                         additionalProperties.toMutableMap(),
                     )
             }
@@ -2154,6 +2189,7 @@ private constructor(
                 type().validate()
                 reason()
                 nextStep()
+                retryAfter()
                 validated = true
             }
 
@@ -2167,7 +2203,8 @@ private constructor(
 
             @JvmSynthetic
             internal fun validity(): Int =
-                (if (nextStep.asKnown().isPresent) 1 else 0) +
+                (if (retryAfter.asKnown().isPresent) 1 else 0) +
+                    (if (nextStep.asKnown().isPresent) 1 else 0) +
                     (if (reason.asKnown().isPresent) 1 else 0) +
                     (code.asKnown().getOrNull()?.validity() ?: 0) +
                     (if (message.asKnown().isPresent) 1 else 0) +
@@ -2542,6 +2579,14 @@ private constructor(
 
                     @JvmField val X_WRITE_FAILED = of("x_write_failed")
 
+                    @JvmField val WINDOW_UNREAD = of("window_unread")
+
+                    @JvmField val X_DM_ENCRYPTION_REQUIRED = of("x_dm_encryption_required")
+
+                    @JvmField val X_DM_PASSCODE_REQUIRED = of("x_dm_passcode_required")
+
+                    @JvmField val X_NO_FREE_CONNECTION = of("x_no_free_connection")
+
                     @JvmStatic fun of(value: String) = Code(JsonField.of(value))
                 }
 
@@ -2726,6 +2771,10 @@ private constructor(
                     X_VIDEO_TOO_LONG,
                     X_WRITE_AMBIGUOUS,
                     X_WRITE_FAILED,
+                    WINDOW_UNREAD,
+                    X_DM_ENCRYPTION_REQUIRED,
+                    X_DM_PASSCODE_REQUIRED,
+                    X_NO_FREE_CONNECTION,
                 }
 
                 /**
@@ -2917,6 +2966,10 @@ private constructor(
                     X_VIDEO_TOO_LONG,
                     X_WRITE_AMBIGUOUS,
                     X_WRITE_FAILED,
+                    WINDOW_UNREAD,
+                    X_DM_ENCRYPTION_REQUIRED,
+                    X_DM_PASSCODE_REQUIRED,
+                    X_NO_FREE_CONNECTION,
                     /**
                      * An enum member indicating that [Code] was instantiated with an unknown value.
                      */
@@ -3109,6 +3162,10 @@ private constructor(
                         X_VIDEO_TOO_LONG -> Value.X_VIDEO_TOO_LONG
                         X_WRITE_AMBIGUOUS -> Value.X_WRITE_AMBIGUOUS
                         X_WRITE_FAILED -> Value.X_WRITE_FAILED
+                        WINDOW_UNREAD -> Value.WINDOW_UNREAD
+                        X_DM_ENCRYPTION_REQUIRED -> Value.X_DM_ENCRYPTION_REQUIRED
+                        X_DM_PASSCODE_REQUIRED -> Value.X_DM_PASSCODE_REQUIRED
+                        X_NO_FREE_CONNECTION -> Value.X_NO_FREE_CONNECTION
                         else -> Value._UNKNOWN
                     }
 
@@ -3300,6 +3357,10 @@ private constructor(
                         X_VIDEO_TOO_LONG -> Known.X_VIDEO_TOO_LONG
                         X_WRITE_AMBIGUOUS -> Known.X_WRITE_AMBIGUOUS
                         X_WRITE_FAILED -> Known.X_WRITE_FAILED
+                        WINDOW_UNREAD -> Known.WINDOW_UNREAD
+                        X_DM_ENCRYPTION_REQUIRED -> Known.X_DM_ENCRYPTION_REQUIRED
+                        X_DM_PASSCODE_REQUIRED -> Known.X_DM_PASSCODE_REQUIRED
+                        X_NO_FREE_CONNECTION -> Known.X_NO_FREE_CONNECTION
                         else -> throw XTwitterScraperInvalidDataException("Unknown Code: $value")
                     }
 
@@ -3517,17 +3578,26 @@ private constructor(
                     type == other.type &&
                     reason == other.reason &&
                     nextStep == other.nextStep &&
+                    retryAfter == other.retryAfter &&
                     additionalProperties == other.additionalProperties
             }
 
             private val hashCode: Int by lazy {
-                Objects.hash(code, message, type, reason, nextStep, additionalProperties)
+                Objects.hash(
+                    code,
+                    message,
+                    type,
+                    reason,
+                    nextStep,
+                    retryAfter,
+                    additionalProperties,
+                )
             }
 
             override fun hashCode(): Int = hashCode
 
             override fun toString() =
-                "StructuredError{code=$code, message=$message, type=$type, reason=$reason, nextStep=$nextStep, additionalProperties=$additionalProperties}"
+                "StructuredError{code=$code, message=$message, type=$type, reason=$reason, nextStep=$nextStep, retryAfter=$retryAfter, additionalProperties=$additionalProperties}"
         }
     }
 

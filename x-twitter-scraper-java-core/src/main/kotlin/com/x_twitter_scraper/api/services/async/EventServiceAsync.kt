@@ -6,9 +6,11 @@ package com.x_twitter_scraper.api.services.async
 
 import com.x_twitter_scraper.api.core.ClientOptions
 import com.x_twitter_scraper.api.core.RequestOptions
+import com.x_twitter_scraper.api.core.http.AsyncCursorAutoPager
 import com.x_twitter_scraper.api.core.http.AsyncStreamResponse
 import com.x_twitter_scraper.api.core.http.HttpResponseFor
 import com.x_twitter_scraper.api.core.http.StreamResponse
+import com.x_twitter_scraper.api.core.http.toCursorPage
 import com.x_twitter_scraper.api.models.events.Event
 import com.x_twitter_scraper.api.models.events.EventDetail
 import com.x_twitter_scraper.api.models.events.EventListParams
@@ -81,6 +83,29 @@ interface EventServiceAsync {
     /** @see list */
     fun list(requestOptions: RequestOptions): CompletableFuture<EventListResponse> =
         list(EventListParams.none(), requestOptions)
+
+    /**
+     * Asynchronously iterates all pages of [list] following `nextCursor` while `hasMore` is true.
+     */
+    fun listAutoPaginate(): AsyncCursorAutoPager<Event> = listAutoPaginate(EventListParams.none())
+
+    /** @see listAutoPaginate */
+    fun listAutoPaginate(params: EventListParams): AsyncCursorAutoPager<Event> =
+        listAutoPaginate(params, RequestOptions.none())
+
+    /** @see listAutoPaginate */
+    fun listAutoPaginate(
+        params: EventListParams,
+        requestOptions: RequestOptions,
+    ): AsyncCursorAutoPager<Event> =
+        AsyncCursorAutoPager(
+            { list(params, requestOptions).thenApply { it.toCursorPage() } },
+            { cursor ->
+                list(params.toBuilder().cursor(cursor).build(), requestOptions).thenApply {
+                    it.toCursorPage()
+                }
+            },
+        )
 
     /**
      * Streams the account's monitor events as server-sent events, each named by its event type and

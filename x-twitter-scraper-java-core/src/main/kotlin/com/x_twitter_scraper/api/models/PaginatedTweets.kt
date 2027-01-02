@@ -47,6 +47,7 @@ private constructor(
     private val imageFilter: JsonField<ImageFilterSummary>,
     private val failedIds: JsonField<List<String>>,
     private val unprocessedIds: JsonField<List<String>>,
+    private val complete: JsonField<Boolean>,
     private val additionalProperties: MutableMap<String, JsonValue>,
 ) {
 
@@ -98,6 +99,7 @@ private constructor(
         @JsonProperty("unprocessed_ids")
         @ExcludeMissing
         unprocessedIds: JsonField<List<String>> = JsonMissing.of(),
+        @JsonProperty("complete") @ExcludeMissing complete: JsonField<Boolean> = JsonMissing.of(),
     ) : this(
         hasNextPage,
         nextCursor,
@@ -115,6 +117,7 @@ private constructor(
         imageFilter,
         failedIds,
         unprocessedIds,
+        complete,
         mutableMapOf(),
     )
 
@@ -211,6 +214,13 @@ private constructor(
      * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
      */
     fun unprocessedIds(): Optional<List<String>> = unprocessedIds.getOptional("unprocessed_ids")
+
+    /**
+     * Present as false only on cursor pages when X search was busy and the page ended early.
+     *
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+     */
+    fun complete(): Optional<Boolean> = complete.getOptional("complete")
 
     /**
      * Returns the raw JSON value of [hasNextPage].
@@ -363,6 +373,13 @@ private constructor(
     @ExcludeMissing
     fun _unprocessedIds(): JsonField<List<String>> = unprocessedIds
 
+    /**
+     * Returns the raw JSON value of [complete].
+     *
+     * Unlike [complete], this method doesn't throw if the JSON field has an unexpected type.
+     */
+    @JsonProperty("complete") @ExcludeMissing fun _complete(): JsonField<Boolean> = complete
+
     @JsonAnySetter
     private fun putAdditionalProperty(key: String, value: JsonValue) {
         additionalProperties.put(key, value)
@@ -409,6 +426,7 @@ private constructor(
         private var imageFilter: JsonField<ImageFilterSummary> = JsonMissing.of()
         private var failedIds: JsonField<MutableList<String>>? = null
         private var unprocessedIds: JsonField<MutableList<String>>? = null
+        private var complete: JsonField<Boolean> = JsonMissing.of()
         private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
         @JvmSynthetic
@@ -429,6 +447,7 @@ private constructor(
             imageFilter = paginatedTweets.imageFilter
             failedIds = paginatedTweets.failedIds.map { it.toMutableList() }
             unprocessedIds = paginatedTweets.unprocessedIds.map { it.toMutableList() }
+            complete = paginatedTweets.complete
             additionalProperties = paginatedTweets.additionalProperties.toMutableMap()
         }
 
@@ -635,6 +654,14 @@ private constructor(
                 }
         }
 
+        /**
+         * Present as false only on cursor pages when X search was busy and the page ended early.
+         */
+        fun complete(complete: Boolean) = complete(JsonField.of(complete))
+
+        /** Sets [Builder.complete] to an arbitrary JSON value. */
+        fun complete(complete: JsonField<Boolean>) = apply { this.complete = complete }
+
         fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
             this.additionalProperties.clear()
             putAllAdditionalProperties(additionalProperties)
@@ -686,6 +713,7 @@ private constructor(
                 imageFilter,
                 (failedIds ?: JsonMissing.of()).map { it.toImmutable() },
                 (unprocessedIds ?: JsonMissing.of()).map { it.toImmutable() },
+                complete,
                 additionalProperties.toMutableMap(),
             )
     }
@@ -721,6 +749,7 @@ private constructor(
         imageFilter().ifPresent { it.validate() }
         failedIds()
         unprocessedIds()
+        complete()
         validated = true
     }
 
@@ -749,7 +778,8 @@ private constructor(
             (topicFilter.asKnown().getOrNull()?.validity() ?: 0) +
             (imageFilter.asKnown().getOrNull()?.validity() ?: 0) +
             (failedIds.asKnown().getOrNull()?.size ?: 0) +
-            (unprocessedIds.asKnown().getOrNull()?.size ?: 0)
+            (unprocessedIds.asKnown().getOrNull()?.size ?: 0) +
+            (if (complete.asKnown().isPresent) 1 else 0)
 
     /**
      * What X shows beside a search's posts that is the same for every reader. Present on a search
@@ -1166,6 +1196,7 @@ private constructor(
             imageFilter == other.imageFilter &&
             failedIds == other.failedIds &&
             unprocessedIds == other.unprocessedIds &&
+            complete == other.complete &&
             additionalProperties == other.additionalProperties
     }
 
@@ -1187,6 +1218,7 @@ private constructor(
             imageFilter,
             failedIds,
             unprocessedIds,
+            complete,
             additionalProperties,
         )
     }
@@ -1194,7 +1226,7 @@ private constructor(
     override fun hashCode(): Int = hashCode
 
     override fun toString() =
-        "PaginatedTweets{hasNextPage=$hasNextPage, nextCursor=$nextCursor, nextStep=$nextStep, tweets=$tweets, filteredCount=$filteredCount, readBackTo=$readBackTo, searchContext=$searchContext, searchedQuery=$searchedQuery, hiddenTimeline=$hiddenTimeline, endReason=$endReason, windowComplete=$windowComplete, skipped=$skipped, topicFilter=$topicFilter, imageFilter=$imageFilter, failedIds=$failedIds, unprocessedIds=$unprocessedIds, additionalProperties=$additionalProperties}"
+        "PaginatedTweets{hasNextPage=$hasNextPage, nextCursor=$nextCursor, nextStep=$nextStep, tweets=$tweets, filteredCount=$filteredCount, readBackTo=$readBackTo, searchContext=$searchContext, searchedQuery=$searchedQuery, hiddenTimeline=$hiddenTimeline, endReason=$endReason, windowComplete=$windowComplete, skipped=$skipped, topicFilter=$topicFilter, imageFilter=$imageFilter, failedIds=$failedIds, unprocessedIds=$unprocessedIds, complete=$complete, additionalProperties=$additionalProperties}"
 
     class Skipped
     @JsonCreator(mode = JsonCreator.Mode.DISABLED)

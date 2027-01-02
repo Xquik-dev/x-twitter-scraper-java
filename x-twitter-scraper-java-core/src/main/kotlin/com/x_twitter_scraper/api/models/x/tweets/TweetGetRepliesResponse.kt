@@ -52,6 +52,7 @@ private constructor(
     private val endReason: JsonField<CoverageEndReason>,
     private val windowComplete: JsonField<Boolean>,
     private val unreachedReplies: JsonField<Long>,
+    private val complete: JsonField<Boolean>,
     private val additionalProperties: MutableMap<String, JsonValue>,
 ) {
 
@@ -110,6 +111,7 @@ private constructor(
         @JsonProperty("unreachedReplies")
         @ExcludeMissing
         unreachedReplies: JsonField<Long> = JsonMissing.of(),
+        @JsonProperty("complete") @ExcludeMissing complete: JsonField<Boolean> = JsonMissing.of(),
     ) : this(
         hasNextPage,
         nextCursor,
@@ -130,6 +132,7 @@ private constructor(
         endReason,
         windowComplete,
         unreachedReplies,
+        complete,
         mutableMapOf(),
     )
 
@@ -146,6 +149,7 @@ private constructor(
             .hiddenTimeline(hiddenTimeline)
             .endReason(endReason)
             .windowComplete(windowComplete)
+            .complete(complete)
             .build()
 
     /**
@@ -284,6 +288,13 @@ private constructor(
      * The count drops as you read more pages.
      */
     fun unreachedReplies(): Optional<Long> = unreachedReplies.getOptional("unreachedReplies")
+
+    /**
+     * Present as false only on cursor pages when X search was busy and the page ended early.
+     *
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+     */
+    fun complete(): Optional<Boolean> = complete.getOptional("complete")
 
     /**
      * Returns the raw JSON value of [hasNextPage].
@@ -444,6 +455,9 @@ private constructor(
     @ExcludeMissing
     fun _unreachedReplies(): JsonField<Long> = unreachedReplies
 
+    /** Returns the raw JSON value of [complete]. */
+    @JsonProperty("complete") @ExcludeMissing fun _complete(): JsonField<Boolean> = complete
+
     @JsonAnySetter
     private fun putAdditionalProperty(key: String, value: JsonValue) {
         additionalProperties.put(key, value)
@@ -493,6 +507,7 @@ private constructor(
         private var endReason: JsonField<CoverageEndReason> = JsonMissing.of()
         private var windowComplete: JsonField<Boolean> = JsonMissing.of()
         private var unreachedReplies: JsonField<Long> = JsonMissing.of()
+        private var complete: JsonField<Boolean> = JsonMissing.of()
         private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
         @JvmSynthetic
@@ -516,6 +531,7 @@ private constructor(
             endReason = tweetGetRepliesResponse.endReason
             windowComplete = tweetGetRepliesResponse.windowComplete
             unreachedReplies = tweetGetRepliesResponse.unreachedReplies
+            complete = tweetGetRepliesResponse.complete
             additionalProperties = tweetGetRepliesResponse.additionalProperties.toMutableMap()
         }
 
@@ -715,6 +731,14 @@ private constructor(
             this.unreachedReplies = unreachedReplies
         }
 
+        /**
+         * Present as false only on cursor pages when X search was busy and the page ended early.
+         */
+        fun complete(complete: Boolean) = complete(JsonField.of(complete))
+
+        /** Sets [Builder.complete] to an arbitrary JSON value. */
+        fun complete(complete: JsonField<Boolean>) = apply { this.complete = complete }
+
         fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
             this.additionalProperties.clear()
             putAllAdditionalProperties(additionalProperties)
@@ -769,6 +793,7 @@ private constructor(
                 endReason,
                 windowComplete,
                 unreachedReplies,
+                complete,
                 additionalProperties.toMutableMap(),
             )
     }
@@ -807,6 +832,7 @@ private constructor(
         endReason().ifPresent { it.validate() }
         windowComplete()
         unreachedReplies()
+        complete()
         validated = true
     }
 
@@ -838,7 +864,8 @@ private constructor(
             (if (hiddenTimeline.asKnown().isPresent) 1 else 0) +
             (endReason.asKnown().getOrNull()?.validity() ?: 0) +
             (if (windowComplete.asKnown().isPresent) 1 else 0) +
-            (if (unreachedReplies.asKnown().isPresent) 1 else 0)
+            (if (unreachedReplies.asKnown().isPresent) 1 else 0) +
+            (if (complete.asKnown().isPresent) 1 else 0)
 
     /** Evidence for direct-reply coverage and collector behavior. */
     class Diagnostic
@@ -3037,6 +3064,7 @@ private constructor(
             endReason == other.endReason &&
             windowComplete == other.windowComplete &&
             unreachedReplies == other.unreachedReplies &&
+            complete == other.complete &&
             additionalProperties == other.additionalProperties
     }
 
@@ -3061,6 +3089,7 @@ private constructor(
             endReason,
             windowComplete,
             unreachedReplies,
+            complete,
             additionalProperties,
         )
     }
@@ -3068,5 +3097,5 @@ private constructor(
     override fun hashCode(): Int = hashCode
 
     override fun toString() =
-        "TweetGetRepliesResponse{hasNextPage=$hasNextPage, nextCursor=$nextCursor, nextStep=$nextStep, tweets=$tweets, diagnostic=$diagnostic, filteredCount=$filteredCount, hiddenReplies=$hiddenReplies, limitReached=$limitReached, message=$message, nestedReplies=$nestedReplies, orderPartial=$orderPartial, partialBefore=$partialBefore, readBackTo=$readBackTo, searchContext=$searchContext, searchedQuery=$searchedQuery, hiddenTimeline=$hiddenTimeline, endReason=$endReason, windowComplete=$windowComplete, unreachedReplies=$unreachedReplies, additionalProperties=$additionalProperties}"
+        "TweetGetRepliesResponse{hasNextPage=$hasNextPage, nextCursor=$nextCursor, nextStep=$nextStep, tweets=$tweets, diagnostic=$diagnostic, filteredCount=$filteredCount, hiddenReplies=$hiddenReplies, limitReached=$limitReached, message=$message, nestedReplies=$nestedReplies, orderPartial=$orderPartial, partialBefore=$partialBefore, readBackTo=$readBackTo, searchContext=$searchContext, searchedQuery=$searchedQuery, hiddenTimeline=$hiddenTimeline, endReason=$endReason, windowComplete=$windowComplete, unreachedReplies=$unreachedReplies, complete=$complete, additionalProperties=$additionalProperties}"
 }

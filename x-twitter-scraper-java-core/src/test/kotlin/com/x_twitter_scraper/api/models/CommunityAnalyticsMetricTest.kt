@@ -22,7 +22,7 @@ internal class CommunityAnalyticsMetricTest {
                 .changePercent(-1.2076202776880853)
                 .build()
 
-        assertThat(metric.count()).isEqualTo(9007199254740991L)
+        assertThat(metric.count()).contains(9007199254740991L)
         assertThat(metric.changePercent()).isEqualTo(-1.2076202776880853)
         assertThat(metric.validate()).isSameAs(metric)
         assertThat(metric.isValid()).isTrue()

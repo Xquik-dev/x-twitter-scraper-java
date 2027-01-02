@@ -6,9 +6,12 @@ package com.x_twitter_scraper.api.services.async.x
 
 import com.x_twitter_scraper.api.core.ClientOptions
 import com.x_twitter_scraper.api.core.RequestOptions
+import com.x_twitter_scraper.api.core.http.AsyncCursorAutoPager
 import com.x_twitter_scraper.api.core.http.HttpResponseFor
+import com.x_twitter_scraper.api.core.http.toCursorPage
 import com.x_twitter_scraper.api.models.PaginatedTweets
 import com.x_twitter_scraper.api.models.PaginatedUsers
+import com.x_twitter_scraper.api.models.SearchTweet
 import com.x_twitter_scraper.api.models.UserProfile
 import com.x_twitter_scraper.api.models.x.users.ShadowbanReport
 import com.x_twitter_scraper.api.models.x.users.UserRemoveFollowerParams
@@ -377,6 +380,29 @@ interface UserServiceAsync {
     ): CompletableFuture<UserRetrieveFollowersResponse> =
         retrieveFollowers(id, UserRetrieveFollowersParams.none(), requestOptions)
 
+    /** Asynchronously iterates all follower pages for [retrieveFollowers]. */
+    fun retrieveFollowersAutoPaginate(id: String): AsyncCursorAutoPager<UserProfile> =
+        retrieveFollowersAutoPaginate(UserRetrieveFollowersParams.builder().id(id).build())
+
+    /** @see retrieveFollowersAutoPaginate */
+    fun retrieveFollowersAutoPaginate(
+        params: UserRetrieveFollowersParams
+    ): AsyncCursorAutoPager<UserProfile> =
+        retrieveFollowersAutoPaginate(params, RequestOptions.none())
+
+    /** @see retrieveFollowersAutoPaginate */
+    fun retrieveFollowersAutoPaginate(
+        params: UserRetrieveFollowersParams,
+        requestOptions: RequestOptions,
+    ): AsyncCursorAutoPager<UserProfile> =
+        AsyncCursorAutoPager(
+            { retrieveFollowers(params, requestOptions).thenApply { it.toCursorPage() } },
+            { cursor ->
+                retrieveFollowers(params.toBuilder().cursor(cursor).build(), requestOptions)
+                    .thenApply { it.toCursorPage() }
+            },
+        )
+
     /** List mutual followers between you and a user */
     fun retrieveFollowersYouKnow(id: String): CompletableFuture<PaginatedUsers> =
         retrieveFollowersYouKnow(id, UserRetrieveFollowersYouKnowParams.none())
@@ -451,6 +477,29 @@ interface UserServiceAsync {
         requestOptions: RequestOptions,
     ): CompletableFuture<UserRetrieveFollowingResponse> =
         retrieveFollowing(id, UserRetrieveFollowingParams.none(), requestOptions)
+
+    /** Asynchronously iterates all following pages for [retrieveFollowing]. */
+    fun retrieveFollowingAutoPaginate(id: String): AsyncCursorAutoPager<UserProfile> =
+        retrieveFollowingAutoPaginate(UserRetrieveFollowingParams.builder().id(id).build())
+
+    /** @see retrieveFollowingAutoPaginate */
+    fun retrieveFollowingAutoPaginate(
+        params: UserRetrieveFollowingParams
+    ): AsyncCursorAutoPager<UserProfile> =
+        retrieveFollowingAutoPaginate(params, RequestOptions.none())
+
+    /** @see retrieveFollowingAutoPaginate */
+    fun retrieveFollowingAutoPaginate(
+        params: UserRetrieveFollowingParams,
+        requestOptions: RequestOptions,
+    ): AsyncCursorAutoPager<UserProfile> =
+        AsyncCursorAutoPager(
+            { retrieveFollowing(params, requestOptions).thenApply { it.toCursorPage() } },
+            { cursor ->
+                retrieveFollowing(params.toBuilder().cursor(cursor).build(), requestOptions)
+                    .thenApply { it.toCursorPage() }
+            },
+        )
 
     /**
      * Returns the user IDs of the accounts the selected user follows, newest first, up to 5,000 a
@@ -1002,6 +1051,28 @@ interface UserServiceAsync {
         requestOptions: RequestOptions,
     ): CompletableFuture<PaginatedTweets> =
         retrieveTweets(id, UserRetrieveTweetsParams.none(), requestOptions)
+
+    /** Asynchronously iterates all tweet pages for [retrieveTweets]. */
+    fun retrieveTweetsAutoPaginate(id: String): AsyncCursorAutoPager<SearchTweet> =
+        retrieveTweetsAutoPaginate(UserRetrieveTweetsParams.builder().id(id).build())
+
+    /** @see retrieveTweetsAutoPaginate */
+    fun retrieveTweetsAutoPaginate(
+        params: UserRetrieveTweetsParams
+    ): AsyncCursorAutoPager<SearchTweet> = retrieveTweetsAutoPaginate(params, RequestOptions.none())
+
+    /** @see retrieveTweetsAutoPaginate */
+    fun retrieveTweetsAutoPaginate(
+        params: UserRetrieveTweetsParams,
+        requestOptions: RequestOptions,
+    ): AsyncCursorAutoPager<SearchTweet> =
+        AsyncCursorAutoPager(
+            { retrieveTweets(params, requestOptions).thenApply { it.toCursorPage() } },
+            { cursor ->
+                retrieveTweets(params.toBuilder().cursor(cursor).build(), requestOptions)
+                    .thenApply { it.toCursorPage() }
+            },
+        )
 
     /** List verified followers of a user */
     fun retrieveVerifiedFollowers(

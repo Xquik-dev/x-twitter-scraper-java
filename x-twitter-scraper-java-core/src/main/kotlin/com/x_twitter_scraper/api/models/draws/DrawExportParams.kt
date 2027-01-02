@@ -243,6 +243,8 @@ private constructor(
 
             @JvmField val CSV = of("csv")
 
+            @JvmField val HTML = of("html")
+
             @JvmField val JSON = of("json")
 
             @JvmField val MD = of("md")
@@ -261,6 +263,7 @@ private constructor(
         /** An enum containing [Format]'s known values. */
         enum class Known {
             CSV,
+            HTML,
             JSON,
             MD,
             MD_DOCUMENT,
@@ -280,6 +283,7 @@ private constructor(
          */
         enum class Value {
             CSV,
+            HTML,
             JSON,
             MD,
             MD_DOCUMENT,
@@ -297,6 +301,7 @@ private constructor(
         fun value(): Value =
             when (this) {
                 CSV -> Value.CSV
+                HTML -> Value.HTML
                 JSON -> Value.JSON
                 MD -> Value.MD
                 MD_DOCUMENT -> Value.MD_DOCUMENT
@@ -315,6 +320,7 @@ private constructor(
         fun known(): Known =
             when (this) {
                 CSV -> Known.CSV
+                HTML -> Known.HTML
                 JSON -> Known.JSON
                 MD -> Known.MD
                 MD_DOCUMENT -> Known.MD_DOCUMENT

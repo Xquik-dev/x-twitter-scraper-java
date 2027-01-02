@@ -4,11 +4,13 @@
 
 package com.x_twitter_scraper.api.core
 
+import com.x_twitter_scraper.api.core.http.AsyncPaymentHandler
 import com.x_twitter_scraper.api.core.http.Headers
 import com.x_twitter_scraper.api.core.http.HttpClient
 import com.x_twitter_scraper.api.core.http.HttpMethod
 import com.x_twitter_scraper.api.core.http.HttpRequest
 import com.x_twitter_scraper.api.core.http.HttpResponse
+import com.x_twitter_scraper.api.core.http.PaymentHandler
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.util.concurrent.CompletableFuture
@@ -170,5 +172,28 @@ internal class ClientOptionsTest {
         assertThat(captured[4].headers.values("Idempotency-Key")).hasSize(1)
         assertThat(captured[4].headers.values("Idempotency-Key")[0])
             .matches("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
+    }
+
+    @Test
+    fun paymentOptions_roundTripThroughToBuilder() {
+        val syncHandler = PaymentHandler { null }
+        val asyncHandler = AsyncPaymentHandler { CompletableFuture.completedFuture(null) }
+        val options =
+            ClientOptions.builder()
+                .httpClient(httpClient)
+                .apiKey("My API Key")
+                .paymentHandler(syncHandler)
+                .asyncPaymentHandler(asyncHandler)
+                .maxUsdPerCall(0.25)
+                .build()
+
+        val copied = options.toBuilder().build()
+
+        assertThat(options.paymentHandler()).containsSame(syncHandler)
+        assertThat(options.asyncPaymentHandler()).containsSame(asyncHandler)
+        assertThat(options.maxUsdPerCall()).contains(0.25)
+        assertThat(copied.paymentHandler()).containsSame(syncHandler)
+        assertThat(copied.asyncPaymentHandler()).containsSame(asyncHandler)
+        assertThat(copied.maxUsdPerCall()).contains(0.25)
     }
 }

@@ -27,6 +27,22 @@ internal class AccountServiceAsyncTest {
     }
 
     @Test
+    fun clearXIdentity() {
+        val client =
+            XTwitterScraperOkHttpClientAsync.builder()
+                .baseUrl(com.x_twitter_scraper.api.LoopbackTestServer.baseUrl())
+                .apiKey("My API Key")
+                .bearerToken("My Bearer Token")
+                .build()
+        val accountServiceAsync = client.account()
+
+        val responseFuture = accountServiceAsync.clearXIdentity()
+
+        val response = responseFuture.get()
+        kotlin.test.assertNotNull(response)
+    }
+
+    @Test
     fun setXUsername() {
         val client =
             XTwitterScraperOkHttpClientAsync.builder()

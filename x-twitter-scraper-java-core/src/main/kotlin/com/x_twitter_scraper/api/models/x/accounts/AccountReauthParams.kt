@@ -64,6 +64,13 @@ private constructor(
     fun connectionAttemptId(): Optional<String> = body.connectionAttemptId()
 
     /**
+     * Confirms you manually unlocked the X account after an account lock before retrying reauth.
+     *
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+     */
+    fun manualUnlockConfirmed(): Optional<Boolean> = body.manualUnlockConfirmed()
+
+    /**
      * Returns the raw JSON value of [password].
      *
      * Unlike [password], this method doesn't throw if the JSON field has an unexpected type.
@@ -91,6 +98,14 @@ private constructor(
      * type.
      */
     fun _connectionAttemptId(): JsonField<String> = body._connectionAttemptId()
+
+    /**
+     * Returns the raw JSON value of [manualUnlockConfirmed].
+     *
+     * Unlike [manualUnlockConfirmed], this method doesn't throw if the JSON field has an unexpected
+     * type.
+     */
+    fun _manualUnlockConfirmed(): JsonField<Boolean> = body._manualUnlockConfirmed()
 
     fun _additionalBodyProperties(): Map<String, JsonValue> = body._additionalProperties()
 
@@ -168,6 +183,19 @@ private constructor(
         /** Sets [Builder.connectionAttemptId] to an arbitrary JSON value. */
         fun connectionAttemptId(connectionAttemptId: JsonField<String>) = apply {
             body.connectionAttemptId(connectionAttemptId)
+        }
+
+        /**
+         * Confirms you manually unlocked the X account after an account lock before retrying
+         * reauth.
+         */
+        fun manualUnlockConfirmed(manualUnlockConfirmed: Boolean) = apply {
+            body.manualUnlockConfirmed(manualUnlockConfirmed)
+        }
+
+        /** Sets [Builder.manualUnlockConfirmed] to an arbitrary JSON value. */
+        fun manualUnlockConfirmed(manualUnlockConfirmed: JsonField<Boolean>) = apply {
+            body.manualUnlockConfirmed(manualUnlockConfirmed)
         }
 
         fun additionalBodyProperties(additionalBodyProperties: Map<String, JsonValue>) = apply {
@@ -327,6 +355,7 @@ private constructor(
         private val email: JsonField<String>,
         private val totpSecret: JsonField<String>,
         private val connectionAttemptId: JsonField<String>,
+        private val manualUnlockConfirmed: JsonField<Boolean>,
         private val additionalProperties: MutableMap<String, JsonValue>,
     ) {
 
@@ -342,7 +371,17 @@ private constructor(
             @JsonProperty("connection_attempt_id")
             @ExcludeMissing
             connectionAttemptId: JsonField<String> = JsonMissing.of(),
-        ) : this(password, email, totpSecret, connectionAttemptId, mutableMapOf())
+            @JsonProperty("manual_unlock_confirmed")
+            @ExcludeMissing
+            manualUnlockConfirmed: JsonField<Boolean> = JsonMissing.of(),
+        ) : this(
+            password,
+            email,
+            totpSecret,
+            connectionAttemptId,
+            manualUnlockConfirmed,
+            mutableMapOf(),
+        )
 
         /**
          * Updated account password
@@ -374,6 +413,15 @@ private constructor(
          */
         fun connectionAttemptId(): Optional<String> =
             connectionAttemptId.getOptional("connection_attempt_id")
+
+        /**
+         * Confirms you manually unlocked the X account after an account lock before retrying
+         * reauth.
+         *
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+         */
+        fun manualUnlockConfirmed(): Optional<Boolean> =
+            manualUnlockConfirmed.getOptional("manual_unlock_confirmed")
 
         /**
          * Returns the raw JSON value of [password].
@@ -408,6 +456,16 @@ private constructor(
         @ExcludeMissing
         fun _connectionAttemptId(): JsonField<String> = connectionAttemptId
 
+        /**
+         * Returns the raw JSON value of [manualUnlockConfirmed].
+         *
+         * Unlike [manualUnlockConfirmed], this method doesn't throw if the JSON field has an
+         * unexpected type.
+         */
+        @JsonProperty("manual_unlock_confirmed")
+        @ExcludeMissing
+        fun _manualUnlockConfirmed(): JsonField<Boolean> = manualUnlockConfirmed
+
         @JsonAnySetter
         private fun putAdditionalProperty(key: String, value: JsonValue) {
             additionalProperties.put(key, value)
@@ -440,6 +498,7 @@ private constructor(
             private var email: JsonField<String> = JsonMissing.of()
             private var totpSecret: JsonField<String> = JsonMissing.of()
             private var connectionAttemptId: JsonField<String> = JsonMissing.of()
+            private var manualUnlockConfirmed: JsonField<Boolean> = JsonMissing.of()
             private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
             @JvmSynthetic
@@ -448,6 +507,7 @@ private constructor(
                 email = body.email
                 totpSecret = body.totpSecret
                 connectionAttemptId = body.connectionAttemptId
+                manualUnlockConfirmed = body.manualUnlockConfirmed
                 additionalProperties = body.additionalProperties.toMutableMap()
             }
 
@@ -479,6 +539,18 @@ private constructor(
             /** Sets [Builder.connectionAttemptId] to an arbitrary JSON value. */
             fun connectionAttemptId(connectionAttemptId: JsonField<String>) = apply {
                 this.connectionAttemptId = connectionAttemptId
+            }
+
+            /**
+             * Confirms you manually unlocked the X account after an account lock before retrying
+             * reauth.
+             */
+            fun manualUnlockConfirmed(manualUnlockConfirmed: Boolean) =
+                manualUnlockConfirmed(JsonField.of(manualUnlockConfirmed))
+
+            /** Sets [Builder.manualUnlockConfirmed] to an arbitrary JSON value. */
+            fun manualUnlockConfirmed(manualUnlockConfirmed: JsonField<Boolean>) = apply {
+                this.manualUnlockConfirmed = manualUnlockConfirmed
             }
 
             fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
@@ -518,6 +590,7 @@ private constructor(
                     email,
                     totpSecret,
                     connectionAttemptId,
+                    manualUnlockConfirmed,
                     additionalProperties.toMutableMap(),
                 )
         }
@@ -542,6 +615,7 @@ private constructor(
             email()
             totpSecret()
             connectionAttemptId()
+            manualUnlockConfirmed()
             validated = true
         }
 
@@ -558,7 +632,8 @@ private constructor(
             (if (password.asKnown().isPresent) 1 else 0) +
                 (if (email.asKnown().isPresent) 1 else 0) +
                 (if (totpSecret.asKnown().isPresent) 1 else 0) +
-                (if (connectionAttemptId.asKnown().isPresent) 1 else 0)
+                (if (connectionAttemptId.asKnown().isPresent) 1 else 0) +
+                (if (manualUnlockConfirmed.asKnown().isPresent) 1 else 0)
 
         override fun equals(other: Any?): Boolean {
             if (this === other) {
@@ -570,17 +645,25 @@ private constructor(
                 email == other.email &&
                 totpSecret == other.totpSecret &&
                 connectionAttemptId == other.connectionAttemptId &&
+                manualUnlockConfirmed == other.manualUnlockConfirmed &&
                 additionalProperties == other.additionalProperties
         }
 
         private val hashCode: Int by lazy {
-            Objects.hash(password, email, totpSecret, connectionAttemptId, additionalProperties)
+            Objects.hash(
+                password,
+                email,
+                totpSecret,
+                connectionAttemptId,
+                manualUnlockConfirmed,
+                additionalProperties,
+            )
         }
 
         override fun hashCode(): Int = hashCode
 
         override fun toString() =
-            "Body{password=$password, email=$email, totpSecret=$totpSecret, connectionAttemptId=$connectionAttemptId, additionalProperties=$additionalProperties}"
+            "Body{password=$password, email=$email, totpSecret=$totpSecret, connectionAttemptId=$connectionAttemptId, manualUnlockConfirmed=$manualUnlockConfirmed, additionalProperties=$additionalProperties}"
     }
 
     override fun equals(other: Any?): Boolean {

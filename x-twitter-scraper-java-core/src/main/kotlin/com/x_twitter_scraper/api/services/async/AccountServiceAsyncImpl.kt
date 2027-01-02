@@ -17,6 +17,8 @@ import com.x_twitter_scraper.api.core.http.HttpResponseFor
 import com.x_twitter_scraper.api.core.http.json
 import com.x_twitter_scraper.api.core.http.parseable
 import com.x_twitter_scraper.api.core.prepareAsync
+import com.x_twitter_scraper.api.models.account.AccountClearXIdentityParams
+import com.x_twitter_scraper.api.models.account.AccountClearXIdentityResponse
 import com.x_twitter_scraper.api.models.account.AccountRetrieveParams
 import com.x_twitter_scraper.api.models.account.AccountRetrieveResponse
 import com.x_twitter_scraper.api.models.account.AccountSetXUsernameParams
@@ -44,6 +46,12 @@ class AccountServiceAsyncImpl internal constructor(private val clientOptions: Cl
         requestOptions: RequestOptions,
     ): CompletableFuture<AccountRetrieveResponse> =
         withRawResponse().retrieve(params, requestOptions).thenApply { it.parse() }
+
+    override fun clearXIdentity(
+        params: AccountClearXIdentityParams,
+        requestOptions: RequestOptions,
+    ): CompletableFuture<AccountClearXIdentityResponse> =
+        withRawResponse().clearXIdentity(params, requestOptions).thenApply { it.parse() }
 
     override fun setXUsername(
         params: AccountSetXUsernameParams,
@@ -91,6 +99,36 @@ class AccountServiceAsyncImpl internal constructor(private val clientOptions: Cl
                     errorHandler.handle(response).parseable {
                         response
                             .use { retrieveHandler.handle(it) }
+                            .also {
+                                if (requestOptions.responseValidation!!) {
+                                    it.validate()
+                                }
+                            }
+                    }
+                }
+        }
+
+        private val clearXIdentityHandler: Handler<AccountClearXIdentityResponse> =
+            jsonHandler<AccountClearXIdentityResponse>(clientOptions.jsonMapper)
+
+        override fun clearXIdentity(
+            params: AccountClearXIdentityParams,
+            requestOptions: RequestOptions,
+        ): CompletableFuture<HttpResponseFor<AccountClearXIdentityResponse>> {
+            val request =
+                HttpRequest.builder()
+                    .method(HttpMethod.DELETE)
+                    .baseUrl(clientOptions.baseUrl())
+                    .addPathSegments("account", "x-identity")
+                    .build()
+                    .prepareAsync(clientOptions, params)
+            val requestOptions = requestOptions.applyDefaults(RequestOptions.from(clientOptions))
+            return request
+                .thenComposeAsync { clientOptions.httpClient.executeAsync(it, requestOptions) }
+                .thenApply { response ->
+                    errorHandler.handle(response).parseable {
+                        response
+                            .use { clearXIdentityHandler.handle(it) }
                             .also {
                                 if (requestOptions.responseValidation!!) {
                                     it.validate()

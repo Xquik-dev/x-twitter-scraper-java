@@ -11,9 +11,11 @@ import com.x_twitter_scraper.api.core.ClientOptions
 import com.x_twitter_scraper.api.core.LogLevel
 import com.x_twitter_scraper.api.core.Sleeper
 import com.x_twitter_scraper.api.core.Timeout
+import com.x_twitter_scraper.api.core.http.AsyncPaymentHandler
 import com.x_twitter_scraper.api.core.http.AsyncStreamResponse
 import com.x_twitter_scraper.api.core.http.Headers
 import com.x_twitter_scraper.api.core.http.HttpClient
+import com.x_twitter_scraper.api.core.http.PaymentHandler
 import com.x_twitter_scraper.api.core.http.ProxyAuthenticator
 import com.x_twitter_scraper.api.core.http.QueryParams
 import com.x_twitter_scraper.api.core.jsonMapper
@@ -299,6 +301,21 @@ class XTwitterScraperOkHttpClientAsync private constructor() {
 
         /** Alias for calling [Builder.bearerToken] with `bearerToken.orElse(null)`. */
         fun bearerToken(bearerToken: Optional<String>) = bearerToken(bearerToken.getOrNull())
+
+        /** Sets the synchronous HTTP 402 payment handler. */
+        fun paymentHandler(paymentHandler: PaymentHandler?) = apply {
+            clientOptions.paymentHandler(paymentHandler)
+        }
+
+        /** Sets the asynchronous HTTP 402 payment handler. */
+        fun asyncPaymentHandler(asyncPaymentHandler: AsyncPaymentHandler?) = apply {
+            clientOptions.asyncPaymentHandler(asyncPaymentHandler)
+        }
+
+        /** Sets the per-call USD spend cap passed to HTTP 402 payment handlers. */
+        fun maxUsdPerCall(maxUsdPerCall: Double?) = apply {
+            clientOptions.maxUsdPerCall(maxUsdPerCall)
+        }
 
         fun headers(headers: Headers) = apply { clientOptions.headers(headers) }
 

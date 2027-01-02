@@ -208,6 +208,7 @@ private constructor(
         private val title: JsonField<String>,
         private val unknownCounts: JsonField<List<UnknownCount>>,
         private val viewCount: JsonField<Long>,
+        private val failedFields: JsonField<List<String>>,
         private val additionalProperties: MutableMap<String, JsonValue>,
     ) {
 
@@ -268,6 +269,9 @@ private constructor(
             @JsonProperty("viewCount")
             @ExcludeMissing
             viewCount: JsonField<Long> = JsonMissing.of(),
+            @JsonProperty("failedFields")
+            @ExcludeMissing
+            failedFields: JsonField<List<String>> = JsonMissing.of(),
         ) : this(
             articleId,
             bodyMarkdown,
@@ -288,6 +292,7 @@ private constructor(
             title,
             unknownCounts,
             viewCount,
+            failedFields,
             mutableMapOf(),
         )
 
@@ -391,6 +396,13 @@ private constructor(
 
         /** @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type. */
         fun viewCount(): Optional<Long> = viewCount.getOptional("viewCount")
+
+        /**
+         * Fields Xquik could not return on this article.
+         *
+         * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+         */
+        fun failedFields(): Optional<List<String>> = failedFields.getOptional("failedFields")
 
         /**
          * Returns the raw JSON value of [articleId].
@@ -551,6 +563,16 @@ private constructor(
          */
         @JsonProperty("viewCount") @ExcludeMissing fun _viewCount(): JsonField<Long> = viewCount
 
+        /**
+         * Returns the raw JSON value of [failedFields].
+         *
+         * Unlike [failedFields], this method doesn't throw if the JSON field has an unexpected
+         * type.
+         */
+        @JsonProperty("failedFields")
+        @ExcludeMissing
+        fun _failedFields(): JsonField<List<String>> = failedFields
+
         @JsonAnySetter
         private fun putAdditionalProperty(key: String, value: JsonValue) {
             additionalProperties.put(key, value)
@@ -591,6 +613,7 @@ private constructor(
             private var title: JsonField<String> = JsonMissing.of()
             private var unknownCounts: JsonField<MutableList<UnknownCount>>? = null
             private var viewCount: JsonField<Long> = JsonMissing.of()
+            private var failedFields: JsonField<MutableList<String>>? = null
             private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
             @JvmSynthetic
@@ -614,6 +637,7 @@ private constructor(
                 title = article.title
                 unknownCounts = article.unknownCounts.map { it.toMutableList() }
                 viewCount = article.viewCount
+                failedFields = article.failedFields.map { it.toMutableList() }
                 additionalProperties = article.additionalProperties.toMutableMap()
             }
 
@@ -771,6 +795,26 @@ private constructor(
             /** Sets [Builder.viewCount] to an arbitrary JSON value. */
             fun viewCount(viewCount: JsonField<Long>) = apply { this.viewCount = viewCount }
 
+            /** Fields Xquik could not return on this article. */
+            fun failedFields(failedFields: List<String>) = failedFields(JsonField.of(failedFields))
+
+            /** Sets [Builder.failedFields] to an arbitrary JSON value. */
+            fun failedFields(failedFields: JsonField<List<String>>) = apply {
+                this.failedFields = failedFields.map { it.toMutableList() }
+            }
+
+            /**
+             * Adds a single [String] to [failedFields].
+             *
+             * @throws IllegalStateException if the field was previously set to a non-list.
+             */
+            fun addFailedField(failedField: String) = apply {
+                failedFields =
+                    (failedFields ?: JsonField.of(mutableListOf())).also {
+                        checkKnown("failedFields", it).add(failedField)
+                    }
+            }
+
             fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
                 this.additionalProperties.clear()
                 putAllAdditionalProperties(additionalProperties)
@@ -816,6 +860,7 @@ private constructor(
                     title,
                     (unknownCounts ?: JsonMissing.of()).map { it.toImmutable() },
                     viewCount,
+                    (failedFields ?: JsonMissing.of()).map { it.toImmutable() },
                     additionalProperties.toMutableMap(),
                 )
         }
@@ -855,6 +900,7 @@ private constructor(
             title()
             unknownCounts().ifPresent { it.forEach { it.validate() } }
             viewCount()
+            failedFields()
             validated = true
         }
 
@@ -886,7 +932,8 @@ private constructor(
                 (if (summaryText.asKnown().isPresent) 1 else 0) +
                 (if (title.asKnown().isPresent) 1 else 0) +
                 (unknownCounts.asKnown().getOrNull()?.sumOf { it.validity() } ?: 0) +
-                (if (viewCount.asKnown().isPresent) 1 else 0)
+                (if (viewCount.asKnown().isPresent) 1 else 0) +
+                (failedFields.asKnown().getOrNull()?.size ?: 0)
 
         class Content
         @JsonCreator(mode = JsonCreator.Mode.DISABLED)
@@ -2618,6 +2665,7 @@ private constructor(
                 title == other.title &&
                 unknownCounts == other.unknownCounts &&
                 viewCount == other.viewCount &&
+                failedFields == other.failedFields &&
                 additionalProperties == other.additionalProperties
         }
 
@@ -2642,6 +2690,7 @@ private constructor(
                 title,
                 unknownCounts,
                 viewCount,
+                failedFields,
                 additionalProperties,
             )
         }
@@ -2649,7 +2698,7 @@ private constructor(
         override fun hashCode(): Int = hashCode
 
         override fun toString() =
-            "Article{articleId=$articleId, bodyMarkdown=$bodyMarkdown, bodyText=$bodyText, bookmarkCount=$bookmarkCount, contents=$contents, coverImageUrl=$coverImageUrl, coverMedia=$coverMedia, createdAt=$createdAt, lifecycleState=$lifecycleState, likeCount=$likeCount, metadata=$metadata, previewText=$previewText, quoteCount=$quoteCount, replyCount=$replyCount, retweetCount=$retweetCount, summaryText=$summaryText, title=$title, unknownCounts=$unknownCounts, viewCount=$viewCount, additionalProperties=$additionalProperties}"
+            "Article{articleId=$articleId, bodyMarkdown=$bodyMarkdown, bodyText=$bodyText, bookmarkCount=$bookmarkCount, contents=$contents, coverImageUrl=$coverImageUrl, coverMedia=$coverMedia, createdAt=$createdAt, lifecycleState=$lifecycleState, likeCount=$likeCount, metadata=$metadata, previewText=$previewText, quoteCount=$quoteCount, replyCount=$replyCount, retweetCount=$retweetCount, summaryText=$summaryText, title=$title, unknownCounts=$unknownCounts, viewCount=$viewCount, failedFields=$failedFields, additionalProperties=$additionalProperties}"
     }
 
     /** X Article author profile fields returned when available. */

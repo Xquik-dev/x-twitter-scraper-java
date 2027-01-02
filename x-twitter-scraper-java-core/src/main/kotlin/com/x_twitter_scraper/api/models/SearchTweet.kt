@@ -117,6 +117,8 @@ private constructor(
     private val unknownFields: JsonField<List<UnknownField>>,
     private val topicScore: JsonField<Double>,
     private val imageScore: JsonField<Double>,
+    private val isCopy: JsonField<Boolean>,
+    private val failedFields: JsonField<List<String>>,
     private val additionalProperties: MutableMap<String, JsonValue>,
 ) {
 
@@ -302,6 +304,10 @@ private constructor(
         @JsonProperty("imageScore")
         @ExcludeMissing
         imageScore: JsonField<Double> = JsonMissing.of(),
+        @JsonProperty("isCopy") @ExcludeMissing isCopy: JsonField<Boolean> = JsonMissing.of(),
+        @JsonProperty("failedFields")
+        @ExcludeMissing
+        failedFields: JsonField<List<String>> = JsonMissing.of(),
     ) : this(
         id,
         bookmarkCount,
@@ -379,6 +385,8 @@ private constructor(
         unknownFields,
         topicScore,
         imageScore,
+        isCopy,
+        failedFields,
         mutableMapOf(),
     )
 
@@ -1525,11 +1533,41 @@ private constructor(
     fun imageScore(): Optional<Double> = imageScore.getOptional("imageScore")
 
     /**
+     * True when this post row comes from a stored copy instead of a live read from X.
+     *
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+     */
+    fun isCopy(): Optional<Boolean> = isCopy.getOptional("isCopy")
+
+    /**
+     * Fields Xquik could not return on the author or an embedded post.
+     *
+     * @throws XTwitterScraperInvalidDataException if the JSON field has an unexpected type.
+     */
+    fun failedFields(): Optional<List<String>> = failedFields.getOptional("failedFields")
+
+    /**
      * Returns the raw JSON value of [imageScore].
      *
      * Unlike [imageScore], this method doesn't throw if the JSON field has an unexpected type.
      */
     @JsonProperty("imageScore") @ExcludeMissing fun _imageScore(): JsonField<Double> = imageScore
+
+    /**
+     * Returns the raw JSON value of [isCopy].
+     *
+     * Unlike [isCopy], this method doesn't throw if the JSON field has an unexpected type.
+     */
+    @JsonProperty("isCopy") @ExcludeMissing fun _isCopy(): JsonField<Boolean> = isCopy
+
+    /**
+     * Returns the raw JSON value of [failedFields].
+     *
+     * Unlike [failedFields], this method doesn't throw if the JSON field has an unexpected type.
+     */
+    @JsonProperty("failedFields")
+    @ExcludeMissing
+    fun _failedFields(): JsonField<List<String>> = failedFields
 
     @JsonAnySetter
     private fun putAdditionalProperty(key: String, value: JsonValue) {
@@ -1642,6 +1680,8 @@ private constructor(
         private var unknownFields: JsonField<MutableList<UnknownField>>? = null
         private var topicScore: JsonField<Double> = JsonMissing.of()
         private var imageScore: JsonField<Double> = JsonMissing.of()
+        private var isCopy: JsonField<Boolean> = JsonMissing.of()
+        private var failedFields: JsonField<MutableList<String>>? = null
         private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
         @JvmSynthetic
@@ -1722,6 +1762,8 @@ private constructor(
             unknownFields = searchTweet.unknownFields.map { it.toMutableList() }
             topicScore = searchTweet.topicScore
             imageScore = searchTweet.imageScore
+            isCopy = searchTweet.isCopy
+            failedFields = searchTweet.failedFields.map { it.toMutableList() }
             additionalProperties = searchTweet.additionalProperties.toMutableMap()
         }
 
@@ -2438,6 +2480,28 @@ private constructor(
          */
         fun imageScore(imageScore: JsonField<Double>) = apply { this.imageScore = imageScore }
 
+        /** True when this post row comes from a stored copy instead of a live read from X. */
+        fun isCopy(isCopy: Boolean) = isCopy(JsonField.of(isCopy))
+
+        /** Sets [Builder.isCopy] to an arbitrary JSON value. */
+        fun isCopy(isCopy: JsonField<Boolean>) = apply { this.isCopy = isCopy }
+
+        /** Fields Xquik could not return on the author or an embedded post. */
+        fun failedFields(failedFields: List<String>) = failedFields(JsonField.of(failedFields))
+
+        /** Sets [Builder.failedFields] to an arbitrary JSON value. */
+        fun failedFields(failedFields: JsonField<List<String>>) = apply {
+            this.failedFields = failedFields.map { it.toMutableList() }
+        }
+
+        /** Adds a single [String] to [failedFields]. */
+        fun addFailedField(failedField: String) = apply {
+            failedFields =
+                (failedFields ?: JsonField.of(mutableListOf())).also {
+                    checkKnown("failedFields", it).add(failedField)
+                }
+        }
+
         fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
             this.additionalProperties.clear()
             putAllAdditionalProperties(additionalProperties)
@@ -2554,6 +2618,8 @@ private constructor(
                 (unknownFields ?: JsonMissing.of()).map { it.toImmutable() },
                 topicScore,
                 imageScore,
+                isCopy,
+                (failedFields ?: JsonMissing.of()).map { it.toImmutable() },
                 additionalProperties.toMutableMap(),
             )
     }
@@ -2649,6 +2715,8 @@ private constructor(
         unknownFields().ifPresent { it.forEach { it.validate() } }
         topicScore()
         imageScore()
+        isCopy()
+        failedFields()
         validated = true
     }
 
@@ -2737,7 +2805,9 @@ private constructor(
             (liveEventContext.asKnown().getOrNull()?.validity() ?: 0) +
             (unknownFields.asKnown().getOrNull()?.sumOf { it.validity() } ?: 0) +
             (if (topicScore.asKnown().isPresent) 1 else 0) +
-            (if (imageScore.asKnown().isPresent) 1 else 0)
+            (if (imageScore.asKnown().isPresent) 1 else 0) +
+            (if (isCopy.asKnown().isPresent) 1 else 0) +
+            (failedFields.asKnown().getOrNull()?.size ?: 0)
 
     /** Article metadata attached to a tweet. */
     class Article
@@ -21044,6 +21114,8 @@ private constructor(
             unknownFields == other.unknownFields &&
             topicScore == other.topicScore &&
             imageScore == other.imageScore &&
+            isCopy == other.isCopy &&
+            failedFields == other.failedFields &&
             additionalProperties == other.additionalProperties
     }
 
@@ -21125,6 +21197,8 @@ private constructor(
             unknownFields,
             topicScore,
             imageScore,
+            isCopy,
+            failedFields,
             additionalProperties,
         )
     }
@@ -21132,5 +21206,5 @@ private constructor(
     override fun hashCode(): Int = hashCode
 
     override fun toString() =
-        "SearchTweet{id=$id, bookmarkCount=$bookmarkCount, unknownCounts=$unknownCounts, likeCount=$likeCount, quoteCount=$quoteCount, replyCount=$replyCount, retweetCount=$retweetCount, text=$text, viewCount=$viewCount, article=$article, author=$author, authorUnavailable=$authorUnavailable, card=$card, cashtagAttachments=$cashtagAttachments, communityId=$communityId, communityName=$communityName, communityNote=$communityNote, communityUnavailable=$communityUnavailable, contentDisclosure=$contentDisclosure, conversationControl=$conversationControl, conversationId=$conversationId, coordinates=$coordinates, createdAt=$createdAt, displayTextRange=$displayTextRange, edit=$edit, entities=$entities, exclusiveContent=$exclusiveContent, geo=$geo, grokShareAttachment=$grokShareAttachment, grokTranslatedPost=$grokTranslatedPost, hasCommunityNotes=$hasCommunityNotes, inReplyToId=$inReplyToId, inReplyToUserId=$inReplyToUserId, inReplyToUsername=$inReplyToUsername, interstitial=$interstitial, isLimitedReply=$isLimitedReply, isNoteTweet=$isNoteTweet, isPinned=$isPinned, isQuoteStatus=$isQuoteStatus, isReply=$isReply, isRetweet=$isRetweet, isTranslatable=$isTranslatable, jetfuelAttachment=$jetfuelAttachment, lang=$lang, limitedActions=$limitedActions, media=$media, noteTweet=$noteTweet, parentTweet=$parentTweet, place=$place, possiblySensitive=$possiblySensitive, postCta=$postCta, previousCounts=$previousCounts, quotedTweet=$quotedTweet, quotedTweetId=$quotedTweetId, quotedTweetPermalink=$quotedTweetPermalink, quotedTweetUnavailable=$quotedTweetUnavailable, reactionContext=$reactionContext, retweetedTweet=$retweetedTweet, retweetedAt=$retweetedAt, scopes=$scopes, softIntervention=$softIntervention, source=$source, sportsContext=$sportsContext, subscriberBadge=$subscriberBadge, textHighlights=$textHighlights, tombstone=$tombstone, type=$type, unavailableAuthorId=$unavailableAuthorId, unmentionedUserIds=$unmentionedUserIds, url=$url, viewState=$viewState, hiddenByAuthor=$hiddenByAuthor, liveEventContext=$liveEventContext, unknownFields=$unknownFields, topicScore=$topicScore, imageScore=$imageScore, additionalProperties=$additionalProperties}"
+        "SearchTweet{id=$id, bookmarkCount=$bookmarkCount, unknownCounts=$unknownCounts, likeCount=$likeCount, quoteCount=$quoteCount, replyCount=$replyCount, retweetCount=$retweetCount, text=$text, viewCount=$viewCount, article=$article, author=$author, authorUnavailable=$authorUnavailable, card=$card, cashtagAttachments=$cashtagAttachments, communityId=$communityId, communityName=$communityName, communityNote=$communityNote, communityUnavailable=$communityUnavailable, contentDisclosure=$contentDisclosure, conversationControl=$conversationControl, conversationId=$conversationId, coordinates=$coordinates, createdAt=$createdAt, displayTextRange=$displayTextRange, edit=$edit, entities=$entities, exclusiveContent=$exclusiveContent, geo=$geo, grokShareAttachment=$grokShareAttachment, grokTranslatedPost=$grokTranslatedPost, hasCommunityNotes=$hasCommunityNotes, inReplyToId=$inReplyToId, inReplyToUserId=$inReplyToUserId, inReplyToUsername=$inReplyToUsername, interstitial=$interstitial, isLimitedReply=$isLimitedReply, isNoteTweet=$isNoteTweet, isPinned=$isPinned, isQuoteStatus=$isQuoteStatus, isReply=$isReply, isRetweet=$isRetweet, isTranslatable=$isTranslatable, jetfuelAttachment=$jetfuelAttachment, lang=$lang, limitedActions=$limitedActions, media=$media, noteTweet=$noteTweet, parentTweet=$parentTweet, place=$place, possiblySensitive=$possiblySensitive, postCta=$postCta, previousCounts=$previousCounts, quotedTweet=$quotedTweet, quotedTweetId=$quotedTweetId, quotedTweetPermalink=$quotedTweetPermalink, quotedTweetUnavailable=$quotedTweetUnavailable, reactionContext=$reactionContext, retweetedTweet=$retweetedTweet, retweetedAt=$retweetedAt, scopes=$scopes, softIntervention=$softIntervention, source=$source, sportsContext=$sportsContext, subscriberBadge=$subscriberBadge, textHighlights=$textHighlights, tombstone=$tombstone, type=$type, unavailableAuthorId=$unavailableAuthorId, unmentionedUserIds=$unmentionedUserIds, url=$url, viewState=$viewState, hiddenByAuthor=$hiddenByAuthor, liveEventContext=$liveEventContext, unknownFields=$unknownFields, topicScore=$topicScore, imageScore=$imageScore, isCopy=$isCopy, failedFields=$failedFields, additionalProperties=$additionalProperties}"
 }
