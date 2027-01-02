@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Enable `Idempotency-Key` generation by default on all non-GET/HEAD/OPTIONS/TRACE requests using a plain 36-character lowercase UUID v4, reused across automatic retries while preserving any caller-supplied key.
+
 ## 0.12.0 (2026-12-28)
 
 [Full changelog from v0.11.1 to v0.12.0](https://github.com/Xquik-dev/x-twitter-scraper-java/compare/v0.11.1...v0.12.0)
